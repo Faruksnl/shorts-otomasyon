@@ -124,9 +124,11 @@ class Cloudflare:
     def fetch(self, prompt: str, dest: Path):
         url = f"https://api.cloudflare.com/client/v4/accounts/{self.account}/ai/run/{self.MODEL}"
         r = requests.post(url, headers={"Authorization": f"Bearer {self.token}"}, timeout=180,
-                          json={"prompt": prompt + ", vertical composition, no text",
-                                "steps": 6, "seed": self.rng.randint(1, 10**9)})
-        r.raise_for_status()
+                          json={"prompt": prompt + ", subject centered, photorealistic, "
+                                          "cinematic lighting, no text, no watermark",
+                                "steps": 6})
+        if r.status_code != 200:
+            raise RuntimeError(f"Cloudflare HTTP {r.status_code}: {r.text[:300]}")
         img = base64.b64decode(r.json()["result"]["image"])
         dest = dest.with_suffix(".jpg")
         dest.write_bytes(img)

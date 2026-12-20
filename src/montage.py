@@ -28,7 +28,7 @@ def _prepare_image(src: Path, dest: Path, w: int, h: int) -> Path:
     W, H = int(w * 1.5), int(h * 1.5)  # zoom efekti için büyük çalış
     ratio = img.width / img.height
     target = w / h
-    if ratio <= target * 1.35:
+    if ratio <= target * 1.8:  # dikey ve kare görseller ekranı doldurur
         scale = max(W / img.width, H / img.height)
         img = img.resize((int(img.width * scale) + 1, int(img.height * scale) + 1), Image.LANCZOS)
         left, top = (img.width - W) // 2, (img.height - H) // 2
