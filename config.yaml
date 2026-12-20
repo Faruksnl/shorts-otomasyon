@@ -1,0 +1,49 @@
+# ============================================================
+#  Shorts Otomasyonu - Ayarlar
+#  Kanal konusunu ve tarzını buradan değiştirebilirsin.
+# ============================================================
+
+channel:
+  # Kanalın ana konusu. Her gün bu konu içinden 2 fikir önerilir.
+  niche: "Şaşırtıcı bilim ve tarih gerçekleri"
+  # Videoların dili ve izleyici kitlesi
+  language: "Türkçe"
+  audience: "Türkiye'de yaşayan 18-35 yaş arası meraklı izleyiciler"
+  # Anlatım tarzı (LLM'e verilir)
+  style: "Merak uyandıran, hızlı tempolu, samimi. İlk cümle güçlü bir kanca olmalı."
+
+video:
+  width: 1080
+  height: 1920
+  fps: 30
+  scenes: 7                 # sahne sayısı (her sahne 1 cümle + 1 görsel)
+  target_seconds: 40        # hedef süre (Shorts için 60 sn altı önerilir)
+  voice: "tr-TR-AhmetNeural"   # alternatif: tr-TR-EmelNeural (kadın sesi)
+  voice_rate: "+8%"            # konuşma hızı
+  music_volume: 0.12           # arka plan müziği seviyesi (0-1)
+  subtitles: true
+
+visuals:
+  # Görsel kaynağı: "pexels" (ücretsiz stok video/fotoğraf),
+  # "cloudflare" (ücretsiz yapay zekâ görseli, FLUX) veya "pollinations"
+  provider: "pexels"
+  # pexels için: "video" (hareketli stok klipler) veya "photo"
+  pexels_media: "video"
+
+llm:
+  # Google Gemini ücretsiz katmanı. Sırayla denenir, biri çalışmazsa sonrakine geçer.
+  models: ["gemini-flash-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite"]
+
+approval:
+  topic_wait_minutes: 180    # konu seçimi için bekleme süresi
+  video_wait_minutes: 150    # montaj onayı için bekleme süresi
+  max_regenerations: 3       # "Yeniden üret" en fazla kaç kez yapılabilir
+
+youtube:
+  # public / unlisted / private
+  # Not: Google API denetimi tamamlanana kadar YouTube videoyu yine de private tutar.
+  privacy: "public"
+  category_id: "27"          # 27 = Eğitim, 24 = Eğlence, 22 = Kişiler ve Bloglar
+  made_for_kids: false
+  # Videonun yapay zekâ ile üretilmiş gerçekçi içerik barındırdığını bildirir
+  contains_synthetic_media: true

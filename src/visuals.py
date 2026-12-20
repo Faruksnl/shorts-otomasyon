@@ -1,0 +1,151 @@
+"""Sahne görsellerini ücretsiz kaynaklardan getirir.
+
+Sağlayıcılar:
+  pexels      - Ücretsiz stok video/fotoğraf (PEXELS_API_KEY)
+  cloudflare  - Workers AI FLUX ile yapay zekâ görseli (CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN)
+  pollinations- Pollinations yapay zekâ görseli (POLLINATIONS_API_KEY)
+Hepsi başarısız olursa sade bir renk geçişli arka plan kullanılır.
+"""
+import base64
+import random
+import time
+import urllib.parse
+from pathlib import Path
+
+import requests
+from PIL import Image, ImageDraw
+
+from .common import env, log
+
+
+def _download(url: str, dest: Path, headers=None) -> Path:
+    with requests.get(url, headers=headers, stream=True, timeout=180) as r:
+        r.raise_for_status()
+        with open(dest, "wb") as f:
+            for chunk in r.iter_content(1 << 16):
+                f.write(chunk)
+    return dest
+
+
+class Pexels:
+    def __init__(self, media: str, rng: random.Random):
+        self.key = env("PEXELS_API_KEY")
+        self.media = media
+        self.rng = rng
+        self.used = set()
+
+    def _search(self, kind: str, query: str):
+        url = ("https://api.pexels.com/videos/search" if kind == "video"
+               else "https://api.pexels.com/v1/search")
+        r = requests.get(url, headers={"Authorization": self.key}, timeout=60,
+                         params={"query": query, "orientation": "portrait",
+                                 "per_page": 15, "size": "medium"})
+        r.raise_for_status()
+        return r.json().get("videos" if kind == "video" else "photos", [])
+
+    def fetch(self, query: str, dest: Path):
+        kinds = ["video", "photo"] if self.media == "video" else ["photo"]
+        for kind in kinds:
+            for q in (query, " ".join(query.split()[:2])):
+                items = [i for i in self._search(kind, q) if i["id"] not in self.used]
+                if kind == "video":
+                    items = [i for i in items if 3 <= i.get("duration", 0) <= 60]
+                if not items:
+                    continue
+                item = self.rng.choice(items[:8])
+                self.used.add(item["id"])
+                if kind == "video":
+                    files = [f for f in item["video_files"]
+                             if f.get("height") and f.get("width")
+                             and f["height"] > f["width"] and f["height"] >= 1280]
+                    if not files:
+                        continue
+                    best = min(files, key=lambda f: abs(f["height"] - 1920))
+                    return "video", _download(best["link"], dest.with_suffix(".mp4"))
+                return "image", _download(item["src"]["portrait"] if "portrait" in item["src"]
+                                          else item["src"]["large2x"], dest.with_suffix(".jpg"))
+        raise RuntimeError(f"Pexels'te sonuç yok: {query}")
+
+
+class Cloudflare:
+    MODEL = "@cf/black-forest-labs/flux-1-schnell"
+
+    def __init__(self, rng: random.Random):
+        self.account = env("CLOUDFLARE_ACCOUNT_ID")
+        self.token = env("CLOUDFLARE_API_TOKEN")
+        self.rng = rng
+
+    def fetch(self, prompt: str, dest: Path):
+        url = f"https://api.cloudflare.com/client/v4/accounts/{self.account}/ai/run/{self.MODEL}"
+        r = requests.post(url, headers={"Authorization": f"Bearer {self.token}"}, timeout=180,
+                          json={"prompt": prompt + ", vertical composition, no text",
+                                "steps": 6, "seed": self.rng.randint(1, 10**9)})
+        r.raise_for_status()
+        img = base64.b64decode(r.json()["result"]["image"])
+        dest = dest.with_suffix(".jpg")
+        dest.write_bytes(img)
+        return "image", dest
+
+
+class Pollinations:
+    def __init__(self, rng: random.Random):
+        self.key = env("POLLINATIONS_API_KEY")
+        self.rng = rng
+
+    def fetch(self, prompt: str, dest: Path):
+        q = urllib.parse.quote(prompt + ", vertical composition, no text")
+        url = (f"https://gen.pollinations.ai/image/{q}?width=1080&height=1920"
+               f"&seed={self.rng.randint(1, 10**9)}&nologo=true")
+        return "image", _download(url, dest.with_suffix(".jpg"),
+                                  headers={"Authorization": f"Bearer {self.key}"})
+
+
+def placeholder(dest: Path, w: int, h: int, rng: random.Random):
+    """Hiçbir kaynak çalışmazsa renk geçişli arka plan üretir."""
+    c1 = tuple(rng.randint(10, 80) for _ in range(3))
+    c2 = tuple(rng.randint(80, 180) for _ in range(3))
+    img = Image.new("RGB", (w, h))
+    d = ImageDraw.Draw(img)
+    for y in range(h):
+        t = y / h
+        d.line([(0, y), (w, y)], fill=tuple(int(a + (b - a) * t) for a, b in zip(c1, c2)))
+    dest = dest.with_suffix(".jpg")
+    img.save(dest, quality=92)
+    return "image", dest
+
+
+def fetch_all(cfg: dict, scenes: list, outdir: Path, seed: int) -> list:
+    outdir.mkdir(parents=True, exist_ok=True)
+    rng = random.Random(seed)
+    vc = cfg["visuals"]
+    provider = vc["provider"]
+    try:
+        if provider == "pexels":
+            src = Pexels(vc.get("pexels_media", "video"), rng)
+        elif provider == "cloudflare":
+            src = Cloudflare(rng)
+        elif provider == "pollinations":
+            src = Pollinations(rng)
+        else:
+            raise ValueError(f"Bilinmeyen görsel sağlayıcı: {provider}")
+    except SystemExit as e:
+        log("Görsel sağlayıcı kullanılamıyor:", e)
+        src = None
+
+    results = []
+    for i, sc in enumerate(scenes):
+        dest = outdir / f"scene_{i:02d}"
+        item = None
+        if src:
+            for attempt in range(3):
+                try:
+                    item = src.fetch(sc["visual"], dest)
+                    break
+                except Exception as e:  # noqa: BLE001
+                    log(f"Sahne {i+1} görseli alınamadı ({attempt+1}/3):", e)
+                    time.sleep(3 * (attempt + 1))
+        if not item:
+            item = placeholder(dest, cfg["video"]["width"], cfg["video"]["height"], rng)
+        log(f"Sahne {i+1}: {item[0]} {item[1].name}")
+        results.append(item)
+    return results

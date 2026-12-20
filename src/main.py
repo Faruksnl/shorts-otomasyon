@@ -1,0 +1,148 @@
+"""Günlük Shorts akışı:
+fikir -> Telegram onayı -> senaryo -> müzik + seslendirme + görseller -> montaj
+-> Telegram onayı -> YouTube'a yükleme.
+
+Çalıştırma:  python -m src.main            (normal)
+             python -m src.main --no-upload (her şey yapılır ama YouTube'a yüklenmez)
+"""
+import argparse
+import html
+import random
+import shutil
+import sys
+import time
+import traceback
+from datetime import datetime, timezone
+
+from . import llm, montage, music, tts, visuals
+from .common import ROOT, WORK, load_config, log, media_duration, read_json, write_json
+from .telegram import Bot
+
+HISTORY = ROOT / "data" / "history.json"
+
+
+def esc(s: str) -> str:
+    return html.escape(str(s), quote=False)
+
+
+def choose_topic(bot: Bot, cfg: dict, history: dict):
+    for _ in range(4):
+        opts = llm.topic_options(cfg, history["topics"])
+        text = "🌅 <b>Günaydın! Bugünün Shorts fikirleri:</b>\n\n"
+        for label, o in zip("AB", opts):
+            text += f"<b>{label})</b> {esc(o['title'])}\n<i>{esc(o['pitch'])}</i>\n\n"
+        text += "Hangisini hazırlayayım?"
+        msg = bot.send(text, buttons=[
+            [{"text": "🅰️ A", "callback_data": "A"}, {"text": "🅱️ B", "callback_data": "B"}],
+            [{"text": "🔄 Başka fikirler", "callback_data": "new"},
+             {"text": "⏭ Bugün atla", "callback_data": "skip"}],
+        ])
+        choice = bot.wait_choice(msg["message_id"], {"A", "B", "new", "skip"},
+                                 cfg["approval"]["topic_wait_minutes"])
+        if choice is None:
+            bot.send("⌛ Süre doldu, bugün video hazırlamıyorum. Yarın 09:00'da görüşürüz.")
+            return None
+        if choice == "skip":
+            bot.send("👍 Tamam, bugün atlıyoruz.")
+            return None
+        if choice in ("A", "B"):
+            return opts[0 if choice == "A" else 1]
+    bot.send("Yeterince fikir denendi, bugün atlıyorum.")
+    return None
+
+
+def produce(cfg: dict, topic: dict, seed: int, meta=None):
+    """Videoyu üretir. meta verilirse senaryo yeniden yazılmaz (sadece görseller yenilenir)."""
+    rng = random.Random(seed)
+    if meta is None:
+        meta = llm.script(cfg, topic, music.available_moods())
+    scenes = meta["scenes"]
+    out = WORK / f"run_{seed}"
+    if out.exists():
+        shutil.rmtree(out)
+    track, credit = music.pick(meta.get("music_mood", ""), rng)
+    voices = meta.get("_voices")
+    if not voices:
+        v = cfg["video"]
+        voices = tts.synthesize(scenes, v["voice"], v.get("voice_rate", "+0%"), WORK / f"voice_{seed}")
+        meta["_voices"] = voices
+    vis = visuals.fetch_all(cfg, scenes, out / "visuals", seed)
+    video = montage.build(cfg, scenes, vis, voices, track, out)
+    return meta, video, track, credit
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--no-upload", action="store_true", help="YouTube'a yükleme yapma (test)")
+    args = ap.parse_args()
+
+    cfg = load_config()
+    history = read_json(HISTORY, {"topics": []})
+    WORK.mkdir(exist_ok=True)
+    bot = Bot()
+
+    try:
+        topic = choose_topic(bot, cfg, history)
+        if not topic:
+            return
+        bot.send(f"🎬 <b>{esc(topic['title'])}</b> hazırlanıyor. "
+                 "Senaryo, seslendirme, görseller ve montaj birkaç dakika sürer…")
+
+        seed = int(time.time())
+        meta, video, track, credit = produce(cfg, topic, seed)
+        regen = 0
+        while True:
+            dur = media_duration(video)
+            caption = (f"<b>{esc(meta['title'])}</b>\n\n{esc(meta['description'])}\n\n"
+                       f"🎵 {esc(track.stem) if track else 'müzik yok'} · ⏱ {dur:.0f} sn")
+            buttons = [[{"text": "✅ Yayınla", "callback_data": "publish"}]]
+            if regen < cfg["approval"]["max_regenerations"]:
+                buttons.append([{"text": "🖼 Görselleri yenile", "callback_data": "visuals"},
+                                {"text": "📝 Yeni senaryo", "callback_data": "script"}])
+            buttons.append([{"text": "❌ İptal", "callback_data": "cancel"}])
+            msg = bot.send_video(video, caption, buttons)
+            choice = bot.wait_choice(msg["message_id"], {"publish", "visuals", "script", "cancel"},
+                                     cfg["approval"]["video_wait_minutes"])
+            if choice is None:
+                bot.send("⌛ Onay süresi doldu, video yayınlanmadı.")
+                return
+            if choice == "cancel":
+                bot.send("🗑 İptal edildi, video yayınlanmadı.")
+                return
+            if choice == "publish":
+                break
+            regen += 1
+            seed += 1
+            bot.send("🔄 Yeniden hazırlıyorum…")
+            meta, video, track, credit = produce(
+                cfg, topic, seed, meta=meta if choice == "visuals" else None)
+
+        description = meta["description"]
+        if credit:
+            description += f"\n\n🎵 Müzik: {credit}"
+        meta["description"] = description
+
+        if args.no_upload:
+            bot.send("🧪 Test modu: video YouTube'a <b>yüklenmedi</b>.")
+        else:
+            from . import youtube
+            bot.send("⬆️ YouTube'a yükleniyor…")
+            vid = youtube.upload(cfg, video, meta)
+            bot.send(f"🎉 Yayında: https://youtube.com/shorts/{vid}\n\n"
+                     "Not: Google API denetimi tamamlanana kadar video <b>gizli</b> görünebilir. "
+                     "YouTube Studio uygulamasından görünürlüğü 'Herkese açık' yapabilirsin.")
+        history["topics"].append(topic["title"])
+        history.setdefault("log", []).append({
+            "date": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+            "title": meta["title"], "uploaded": not args.no_upload})
+        write_json(HISTORY, history)
+    except Exception as e:  # noqa: BLE001
+        traceback.print_exc()
+        try:
+            bot.send(f"⚠️ Bir hata oluştu, bugünkü video tamamlanamadı:\n<code>{esc(e)[:500]}</code>")
+        finally:
+            sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
