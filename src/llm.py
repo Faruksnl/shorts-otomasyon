@@ -147,14 +147,19 @@ Sadece şu JSON'u döndür:
 
 def script(cfg: dict, topic: dict, moods: list) -> dict:
     ch, v = cfg["channel"], cfg["video"]
-    words = int(v["target_seconds"] * 2.6)
+    words = int(v["target_seconds"] * 2.3)
     provider = cfg["visuals"]["provider"]
     if provider in ("pexels", "pixabay"):
-        visual_rule = ("visual: stok video/fotoğraf sitesinde aranacak 2-4 kelimelik "
-                       "İNGİLİZCE arama terimi (ör. 'ancient egypt pyramid', 'microscope lab')")
+        visual_rule = (
+            "visual: o sahnede EKRANDA GÖRÜNMESİ GEREKEN şeyi anlatan, stok video sitelerinde "
+            "kesin bulunabilecek 1-3 kelimelik İNGİLİZCE arama terimi. Somut ve görsel olsun "
+            "(ör. 'pyramid desert', 'honey bee flower', 'night sky stars', 'old library books'). "
+            "Özel isim, tarih, soyut kavram KULLANMA ('ancient workers wages' yerine 'egypt pyramid').\n"
+            "visual_alt: aynı sahne için daha genel, tek kelimelik yedek terim (ör. 'desert', 'bee').")
     else:
-        visual_rule = ("visual: yapay zekâ görsel üreticisi için detaylı İNGİLİZCE prompt, "
-                       "dikey kompozisyon, sinematik ışık, yazı/metin İÇERMESİN")
+        visual_rule = ("visual: yapay zekâ görsel üreticisi için detaylı İNGİLİZCE prompt; sahnede "
+                       "anlatılanı birebir gösteren, dikey kompozisyon, sinematik ışık, "
+                       "fotogerçekçi, yazı/metin İÇERMESİN\nvisual_alt: aynı sahne için kısa yedek prompt")
     prompt = f"""Sen YouTube Shorts senaristisin.
 Kanal konusu: {ch['niche']}
 Dil: {ch['language']}
@@ -162,7 +167,7 @@ Tarz: {ch['style']}
 Video konusu: {topic['title']} - {topic['pitch']}
 
 Tam {v['scenes']} sahnelik, toplam yaklaşık {words} kelimelik bir seslendirme metni yaz.
-Her sahne tek bir kısa cümle (en fazla 20 kelime). 1. sahne izleyiciyi durduran bir kanca olsun,
+Her sahne tek bir kısa cümle (en fazla 14 kelime). Video {v.get('max_seconds', 30)} saniyeyi GEÇMEMELİ, gereksiz söz yok. 1. sahne izleyiciyi durduran bir kanca olsun,
 son sahne yorum yapmaya veya takip etmeye teşvik etsin. Kesin olmayan bilgiyi kesinmiş gibi sunma.
 {visual_rule}
 music_mood: şu listeden videoya en uygun olan: {", ".join(moods)}
@@ -172,7 +177,7 @@ Sadece şu JSON'u döndür:
   "description": "2-3 cümlelik açıklama + 3-5 hashtag",
   "tags": ["etiket1", "etiket2", "..."],
   "music_mood": "...",
-  "scenes": [{{"text": "seslendirilecek cümle", "visual": "..."}}]}}"""
+  "scenes": [{{"text": "seslendirilecek cümle", "visual": "...", "visual_alt": "..."}}]}}"""
     data = _json(_call(prompt, cfg["llm"], temperature=0.8))
     if "#shorts" not in data["title"].lower():
         data["title"] = (data["title"][:90] + " #Shorts").strip()

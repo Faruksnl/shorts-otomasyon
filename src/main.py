@@ -51,6 +51,31 @@ def choose_topic(bot: Bot, cfg: dict, history: dict):
     return None
 
 
+def _rate_pct(rate: str) -> int:
+    return int(rate.replace("%", "").replace("+", "") or 0)
+
+
+def fit_duration(cfg: dict, scenes: list, outdir):
+    """Seslendirmeyi max_seconds içine sığdırır: önce biraz hızlandırır,
+    yetmezse ortadaki sahneleri çıkarır."""
+    v = cfg["video"]
+    limit = v.get("max_seconds", 30) - 0.25 * len(scenes) - 0.9
+    rate = _rate_pct(v.get("voice_rate", "+0%"))
+    voices = tts.synthesize(scenes, v["voice"], f"{rate:+d}%", outdir)
+    total = sum(media_duration(p) for p in voices)
+    if total > limit:
+        need = int((total / limit - 1) * 100) + 3
+        rate = min(rate + need, 30)
+        log(f"Seslendirme {total:.1f} sn, hız {rate:+d}% yapılıyor")
+        voices = tts.synthesize(scenes, v["voice"], f"{rate:+d}%", outdir)
+    durs = [media_duration(p) for p in voices]
+    while sum(durs) + 0.25 * len(durs) + 0.9 > v.get("max_seconds", 30) and len(scenes) > 3:
+        i = len(scenes) // 2
+        log(f"Süre sınırı için sahne çıkarıldı: {scenes[i]['text']}")
+        scenes, voices, durs = scenes[:i] + scenes[i+1:], voices[:i] + voices[i+1:], durs[:i] + durs[i+1:]
+    return voices, scenes
+
+
 def produce(cfg: dict, topic: dict, seed: int, meta=None):
     """Videoyu üretir. meta verilirse senaryo yeniden yazılmaz (sadece görseller yenilenir)."""
     rng = random.Random(seed)
@@ -63,8 +88,8 @@ def produce(cfg: dict, topic: dict, seed: int, meta=None):
     track, credit = music.pick(meta.get("music_mood", ""), rng)
     voices = meta.get("_voices")
     if not voices:
-        v = cfg["video"]
-        voices = tts.synthesize(scenes, v["voice"], v.get("voice_rate", "+0%"), WORK / f"voice_{seed}")
+        voices, scenes = fit_duration(cfg, scenes, WORK / f"voice_{seed}")
+        meta["scenes"] = scenes
         meta["_voices"] = voices
     vis = visuals.fetch_all(cfg, scenes, out / "visuals", seed)
     video = montage.build(cfg, scenes, vis, voices, track, out)

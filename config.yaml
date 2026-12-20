@@ -16,8 +16,9 @@ video:
   width: 1080
   height: 1920
   fps: 30
-  scenes: 7                 # sahne sayısı (her sahne 1 cümle + 1 görsel)
-  target_seconds: 40        # hedef süre (Shorts için 60 sn altı önerilir)
+  scenes: 5                 # sahne sayısı (her sahne 1 cümle + 1 görsel)
+  target_seconds: 25        # hedef konuşma süresi
+  max_seconds: 30           # videonun kesin üst sınırı
   voice: "tr-TR-AhmetNeural"   # alternatif: tr-TR-EmelNeural (kadın sesi)
   voice_rate: "+8%"            # konuşma hızı
   music_volume: 0.12           # arka plan müziği seviyesi (0-1)

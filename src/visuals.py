@@ -79,7 +79,8 @@ class Pixabay:
 
     def _search(self, kind: str, query: str):
         url = "https://pixabay.com/api/videos/" if kind == "video" else "https://pixabay.com/api/"
-        params = {"key": self.key, "q": query[:100], "per_page": 20, "safesearch": "true"}
+        params = {"key": self.key, "q": query[:100], "per_page": 20, "safesearch": "true",
+                  "order": "popular"}
         if kind == "photo":
             params.update(image_type="photo", orientation="vertical")
         r = requests.get(url, params=params, timeout=60)
@@ -99,7 +100,7 @@ class Pixabay:
                     items = vertical or items
                 if not items:
                     continue
-                item = self.rng.choice(items[:6])
+                item = self.rng.choice(items[:3])
                 self.used.add(item["id"])
                 if kind == "video":
                     v = item["videos"]
@@ -187,7 +188,8 @@ def fetch_all(cfg: dict, scenes: list, outdir: Path, seed: int) -> list:
         if src:
             for attempt in range(3):
                 try:
-                    item = src.fetch(sc["visual"], dest)
+                    query = sc["visual"] if attempt == 0 else sc.get("visual_alt") or sc["visual"]
+                    item = src.fetch(query, dest)
                     break
                 except Exception as e:  # noqa: BLE001
                     log(f"Sahne {i+1} görseli alınamadı ({attempt+1}/3):", e)
