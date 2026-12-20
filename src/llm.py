@@ -67,7 +67,7 @@ def _gemini(prompt: str, models: list, temperature: float, _discovered: bool = F
     raise RuntimeError(f"Hiçbir Gemini modeli yanıt vermedi. Son hata: {last_err}")
 
 
-def _groq(prompt: str, models: list, temperature: float) -> str:
+def _groq(prompt: str, models: list, temperature: float, _discovered: bool = False) -> str:
     """Groq ücretsiz katmanı (OpenAI uyumlu API)."""
     key = env("GROQ_API_KEY")
     last_err = None
@@ -94,6 +94,19 @@ def _groq(prompt: str, models: list, temperature: float) -> str:
                 last_err = f"{model}: {e}"
                 time.sleep(5)
         log("Groq modeli atlandı:", last_err)
+    if not _discovered:
+        try:
+            r = requests.get("https://api.groq.com/openai/v1/models", timeout=60,
+                             headers={"Authorization": f"Bearer {key}"})
+            ids = [m["id"] for m in r.json().get("data", []) if m.get("active", True)]
+            extra = [m for m in ids if m not in models and not any(
+                x in m for x in ("whisper", "tts", "guard", "playai", "orpheus", "safeguard"))]
+        except Exception as e:  # noqa: BLE001
+            log("Groq model listesi alınamadı:", e)
+            extra = []
+        if extra:
+            log("Groq'ta bulunan modeller deneniyor:", extra[:3])
+            return _groq(prompt, extra[:3], temperature, _discovered=True)
     raise RuntimeError(f"Hiçbir Groq modeli yanıt vermedi. Son hata: {last_err}")
 
 
@@ -104,7 +117,7 @@ def _call(prompt: str, llm_cfg: dict, temperature: float = 0.9) -> str:
         providers.append(("Gemini", lambda: _gemini(prompt, llm_cfg["models"], temperature)))
     if env("GROQ_API_KEY", required=False):
         providers.append(("Groq", lambda: _groq(
-            prompt, llm_cfg.get("groq_models", ["llama-3.3-70b-versatile"]), temperature)))
+            prompt, llm_cfg.get("groq_models", ["openai/gpt-oss-120b"]), temperature)))
     if not providers:
         raise RuntimeError("GEMINI_API_KEY veya GROQ_API_KEY secret'larından en az biri gerekli.")
     errors = []
