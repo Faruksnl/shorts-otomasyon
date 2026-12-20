@@ -33,6 +33,8 @@ visuals:
 llm:
   # Google Gemini ücretsiz katmanı. Sırayla denenir, biri çalışmazsa sonrakine geçer.
   models: ["gemini-flash-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite"]
+  # Gemini çalışmazsa Groq ücretsiz katmanı (GROQ_API_KEY secret'ı tanımlıysa)
+  groq_models: ["llama-3.3-70b-versatile", "openai/gpt-oss-120b", "qwen/qwen3-32b"]
 
 approval:
   topic_wait_minutes: 180    # konu seçimi için bekleme süresi

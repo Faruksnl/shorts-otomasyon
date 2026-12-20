@@ -1,4 +1,4 @@
-"""Google Gemini (ücretsiz katman) ile fikir ve senaryo üretimi."""
+"""Fikir ve senaryo üretimi: Google Gemini veya Groq (ikisi de ücretsiz katman)."""
 import json
 import re
 import time
@@ -7,6 +7,7 @@ import requests
 
 from .common import env, log
 
+GROQ_API = "https://api.groq.com/openai/v1/chat/completions"
 API = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
 
@@ -23,10 +24,10 @@ def _discover_models(key: str) -> list:
         return []
     flash = [n for n in names if "flash" in n and "image" not in n
              and "tts" not in n and "live" not in n]
-    return sorted(flash, key=lambda n: ("lite" in n, "preview" in n or "exp" in n), )
+    return sorted(flash, key=lambda n: ("lite" in n, "preview" in n or "exp" in n))
 
 
-def _call(prompt: str, models: list, temperature: float = 0.9, _discovered: bool = False) -> str:
+def _gemini(prompt: str, models: list, temperature: float, _discovered: bool = False) -> str:
     key = env("GEMINI_API_KEY")
     body = {
         "contents": [{"role": "user", "parts": [{"text": prompt}]}],
@@ -39,6 +40,12 @@ def _call(prompt: str, models: list, temperature: float = 0.9, _discovered: bool
             try:
                 r = requests.post(API.format(model=model), json=body,
                                   headers={"x-goog-api-key": key}, timeout=120)
+                if r.status_code == 401:
+                    # Bazı yeni anahtar türleri başlık yerine ?key= ile kabul ediliyor
+                    r = requests.post(API.format(model=model), json=body,
+                                      params={"key": key}, timeout=120)
+                if r.status_code == 401:
+                    raise PermissionError(f"Gemini anahtarı reddedildi: {r.text[:300]}")
                 if r.status_code == 429 or r.status_code >= 500:
                     last_err = f"{model}: HTTP {r.status_code}"
                     time.sleep(10 * (attempt + 1))
@@ -56,8 +63,58 @@ def _call(prompt: str, models: list, temperature: float = 0.9, _discovered: bool
         extra = [m for m in _discover_models(key) if m not in models]
         if extra:
             log("Yapılandırılan modeller çalışmadı, bulunan modeller deneniyor:", extra[:3])
-            return _call(prompt, extra[:3], temperature, _discovered=True)
+            return _gemini(prompt, extra[:3], temperature, _discovered=True)
     raise RuntimeError(f"Hiçbir Gemini modeli yanıt vermedi. Son hata: {last_err}")
+
+
+def _groq(prompt: str, models: list, temperature: float) -> str:
+    """Groq ücretsiz katmanı (OpenAI uyumlu API)."""
+    key = env("GROQ_API_KEY")
+    last_err = None
+    for model in models:
+        for attempt in range(3):
+            try:
+                r = requests.post(GROQ_API, timeout=120,
+                                  headers={"Authorization": f"Bearer {key}"},
+                                  json={"model": model, "temperature": temperature,
+                                        "response_format": {"type": "json_object"},
+                                        "messages": [
+                                            {"role": "system",
+                                             "content": "Yalnızca geçerli JSON döndür."},
+                                            {"role": "user", "content": prompt}]})
+                if r.status_code == 429 or r.status_code >= 500:
+                    last_err = f"{model}: HTTP {r.status_code}"
+                    time.sleep(10 * (attempt + 1))
+                    continue
+                if r.status_code != 200:
+                    last_err = f"{model}: HTTP {r.status_code} {r.text[:300]}"
+                    break
+                return r.json()["choices"][0]["message"]["content"]
+            except (requests.RequestException, KeyError, IndexError) as e:
+                last_err = f"{model}: {e}"
+                time.sleep(5)
+        log("Groq modeli atlandı:", last_err)
+    raise RuntimeError(f"Hiçbir Groq modeli yanıt vermedi. Son hata: {last_err}")
+
+
+def _call(prompt: str, llm_cfg: dict, temperature: float = 0.9) -> str:
+    """Anahtarı tanımlı olan sağlayıcıları sırayla dener: önce Gemini, sonra Groq."""
+    providers = []
+    if env("GEMINI_API_KEY", required=False):
+        providers.append(("Gemini", lambda: _gemini(prompt, llm_cfg["models"], temperature)))
+    if env("GROQ_API_KEY", required=False):
+        providers.append(("Groq", lambda: _groq(
+            prompt, llm_cfg.get("groq_models", ["llama-3.3-70b-versatile"]), temperature)))
+    if not providers:
+        raise RuntimeError("GEMINI_API_KEY veya GROQ_API_KEY secret'larından en az biri gerekli.")
+    errors = []
+    for name, fn in providers:
+        try:
+            return fn()
+        except Exception as e:  # noqa: BLE001
+            log(f"{name} başarısız:", e)
+            errors.append(f"{name}: {str(e)[:250]}")
+    raise RuntimeError(" | ".join(errors))
 
 
 def _json(text: str):
@@ -84,7 +141,7 @@ Sadece şu JSON'u döndür:
   {{"title": "kısa çarpıcı başlık (en fazla 70 karakter)", "pitch": "1 cümlelik özet"}},
   {{"title": "...", "pitch": "..."}}
 ]}}"""
-    data = _json(_call(prompt, cfg["llm"]["models"]))
+    data = _json(_call(prompt, cfg["llm"]))
     return data["options"][:2]
 
 
@@ -116,7 +173,7 @@ Sadece şu JSON'u döndür:
   "tags": ["etiket1", "etiket2", "..."],
   "music_mood": "...",
   "scenes": [{{"text": "seslendirilecek cümle", "visual": "..."}}]}}"""
-    data = _json(_call(prompt, cfg["llm"]["models"], temperature=0.8))
+    data = _json(_call(prompt, cfg["llm"], temperature=0.8))
     if "#shorts" not in data["title"].lower():
         data["title"] = (data["title"][:90] + " #Shorts").strip()
     data["title"] = data["title"][:100]

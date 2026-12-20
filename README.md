@@ -20,7 +20,7 @@ videoyu onayına sunar ve "Yayınla" dersen YouTube'a yükler.
 |---|---|---|
 | Çalıştırma | GitHub Actions (public repo) | Ücretsiz |
 | Telefon onayı | Telegram botu | Ücretsiz |
-| Fikir + senaryo | Google Gemini API ücretsiz katman | Ücretsiz |
+| Fikir + senaryo | Google Gemini veya Groq ücretsiz katman | Ücretsiz |
 | Seslendirme | Microsoft Edge TTS (`edge-tts`) | Ücretsiz |
 | Görsel | Pixabay API (stok video/foto) veya Cloudflare Workers AI (FLUX) | Ücretsiz |
 | Müzik | YouTube Ses Kitaplığı (atıf gerektirmeyenler) | Ücretsiz |
@@ -48,6 +48,10 @@ Bir not defterinde geçici olarak tut.
 1. https://aistudio.google.com/apikey adresine Google hesabınla gir.
 2. **Create API key** → anahtarı kopyala → **GEMINI_API_KEY**
    (Ücretsiz katmanda kart bilgisi istenmez.)
+   > `AQ.` ile başlayan yeni tip anahtarlar bazı hesaplarda API'de 401 hatası veriyor.
+   > Bu durumda Groq'u kullan: https://console.groq.com/keys → **Create API Key** →
+   > `gsk_` ile başlayan anahtarı **GROQ_API_KEY** secret'ı olarak ekle. Sistem Gemini
+   > çalışmazsa otomatik olarak Groq'a geçer.
 
 ### 3) Pixabay API anahtarı → `PIXABAY_API_KEY`
 1. https://pixabay.com adresinde ücretsiz hesap aç ve giriş yap.
@@ -112,7 +116,7 @@ Her biri için ayrı secret oluştur (isimler birebir aynı olmalı):
 |---|---|
 | `TELEGRAM_BOT_TOKEN` | Adım 1 |
 | `TELEGRAM_CHAT_ID` | Adım 1 |
-| `GEMINI_API_KEY` | Adım 2 |
+| `GEMINI_API_KEY` ve/veya `GROQ_API_KEY` | Adım 2 |
 | `PIXABAY_API_KEY` | Adım 3 |
 | `YT_CLIENT_ID` | Adım 5 |
 | `YT_CLIENT_SECRET` | Adım 5 |
