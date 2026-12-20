@@ -1,6 +1,7 @@
 """Sahne görsellerini ücretsiz kaynaklardan getirir.
 
 Sağlayıcılar:
+  pixabay     - Ücretsiz stok video/fotoğraf (PIXABAY_API_KEY)
   pexels      - Ücretsiz stok video/fotoğraf (PEXELS_API_KEY)
   cloudflare  - Workers AI FLUX ile yapay zekâ görseli (CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN)
   pollinations- Pollinations yapay zekâ görseli (POLLINATIONS_API_KEY)
@@ -67,6 +68,50 @@ class Pexels:
         raise RuntimeError(f"Pexels'te sonuç yok: {query}")
 
 
+class Pixabay:
+    """Pixabay ücretsiz stok video/fotoğraf (PIXABAY_API_KEY)."""
+
+    def __init__(self, media: str, rng: random.Random):
+        self.key = env("PIXABAY_API_KEY")
+        self.media = media
+        self.rng = rng
+        self.used = set()
+
+    def _search(self, kind: str, query: str):
+        url = "https://pixabay.com/api/videos/" if kind == "video" else "https://pixabay.com/api/"
+        params = {"key": self.key, "q": query[:100], "per_page": 20, "safesearch": "true"}
+        if kind == "photo":
+            params.update(image_type="photo", orientation="vertical")
+        r = requests.get(url, params=params, timeout=60)
+        r.raise_for_status()
+        return r.json().get("hits", [])
+
+    def fetch(self, query: str, dest: Path):
+        kinds = ["video", "photo"] if self.media == "video" else ["photo"]
+        for kind in kinds:
+            for q in (query, " ".join(query.split()[:2])):
+                items = [i for i in self._search(kind, q) if i["id"] not in self.used]
+                if kind == "video":
+                    items = [i for i in items if 3 <= i.get("duration", 0) <= 60]
+                    # dikey klip varsa sadece onlardan seç
+                    vertical = [i for i in items if i["videos"]["medium"]["height"]
+                                > i["videos"]["medium"]["width"]]
+                    items = vertical or items
+                if not items:
+                    continue
+                item = self.rng.choice(items[:6])
+                self.used.add(item["id"])
+                if kind == "video":
+                    v = item["videos"]
+                    best = next((v[k] for k in ("large", "medium", "small")
+                                 if v.get(k, {}).get("url")), None)
+                    if not best:
+                        continue
+                    return "video", _download(best["url"], dest.with_suffix(".mp4"))
+                return "image", _download(item["largeImageURL"], dest.with_suffix(".jpg"))
+        raise RuntimeError(f"Pixabay'de sonuç yok: {query}")
+
+
 class Cloudflare:
     MODEL = "@cf/black-forest-labs/flux-1-schnell"
 
@@ -120,8 +165,11 @@ def fetch_all(cfg: dict, scenes: list, outdir: Path, seed: int) -> list:
     vc = cfg["visuals"]
     provider = vc["provider"]
     try:
-        if provider == "pexels":
-            src = Pexels(vc.get("pexels_media", "video"), rng)
+        media = vc.get("stock_media", vc.get("pexels_media", "video"))
+        if provider == "pixabay":
+            src = Pixabay(media, rng)
+        elif provider == "pexels":
+            src = Pexels(media, rng)
         elif provider == "cloudflare":
             src = Cloudflare(rng)
         elif provider == "pollinations":

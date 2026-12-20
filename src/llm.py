@@ -92,7 +92,7 @@ def script(cfg: dict, topic: dict, moods: list) -> dict:
     ch, v = cfg["channel"], cfg["video"]
     words = int(v["target_seconds"] * 2.6)
     provider = cfg["visuals"]["provider"]
-    if provider == "pexels":
+    if provider in ("pexels", "pixabay"):
         visual_rule = ("visual: stok video/fotoğraf sitesinde aranacak 2-4 kelimelik "
                        "İNGİLİZCE arama terimi (ör. 'ancient egypt pyramid', 'microscope lab')")
     else:

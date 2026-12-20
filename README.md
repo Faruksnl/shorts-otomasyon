@@ -9,7 +9,7 @@ videoyu onayına sunar ve "Yayınla" dersen YouTube'a yükler.
   └─ Gemini: 2 fikir  ──►  📱 Telegram: [A] [B] [Başka fikirler] [Bugün atla]
         └─ Gemini: senaryo, başlık, açıklama, etiket, müzik ruh hali
         └─ Edge TTS: Türkçe seslendirme
-        └─ Pexels / Cloudflare AI: sahne görselleri
+        └─ Pixabay / Cloudflare AI: sahne görselleri
         └─ music/ klasöründen telifsiz müzik
         └─ FFmpeg: dikey montaj + altyazı + Ken Burns efekti
      ──►  📱 Telegram: video + [Yayınla] [Görselleri yenile] [Yeni senaryo] [İptal]
@@ -22,7 +22,7 @@ videoyu onayına sunar ve "Yayınla" dersen YouTube'a yükler.
 | Telefon onayı | Telegram botu | Ücretsiz |
 | Fikir + senaryo | Google Gemini API ücretsiz katman | Ücretsiz |
 | Seslendirme | Microsoft Edge TTS (`edge-tts`) | Ücretsiz |
-| Görsel | Pexels API (stok video/foto) veya Cloudflare Workers AI (FLUX) | Ücretsiz |
+| Görsel | Pixabay API (stok video/foto) veya Cloudflare Workers AI (FLUX) | Ücretsiz |
 | Müzik | YouTube Ses Kitaplığı (atıf gerektirmeyenler) | Ücretsiz |
 | Montaj | FFmpeg | Ücretsiz |
 | Yayın | YouTube Data API v3 | Ücretsiz |
@@ -49,9 +49,11 @@ Bir not defterinde geçici olarak tut.
 2. **Create API key** → anahtarı kopyala → **GEMINI_API_KEY**
    (Ücretsiz katmanda kart bilgisi istenmez.)
 
-### 3) Pexels API anahtarı → `PEXELS_API_KEY`
-1. https://www.pexels.com/api/ → ücretsiz hesap aç → **Your API Key**.
-2. Anahtarı kopyala → **PEXELS_API_KEY**
+### 3) Pixabay API anahtarı → `PIXABAY_API_KEY`
+1. https://pixabay.com adresinde ücretsiz hesap aç ve giriş yap.
+2. https://pixabay.com/api/docs/ sayfasını aç. **Parameters** bölümündeki `key` satırında
+   yeşil renkli kodu gör (giriş yapmış olman gerekir).
+3. Kodu kopyala → **PIXABAY_API_KEY**
 
 > Yapay zekâ görselleri istersen (isteğe bağlı): https://dash.cloudflare.com ücretsiz hesap →
 > sağ üstteki hesap menüsünden **Account ID**'yi kopyala → **CLOUDFLARE_ACCOUNT_ID**.
@@ -111,7 +113,7 @@ Her biri için ayrı secret oluştur (isimler birebir aynı olmalı):
 | `TELEGRAM_BOT_TOKEN` | Adım 1 |
 | `TELEGRAM_CHAT_ID` | Adım 1 |
 | `GEMINI_API_KEY` | Adım 2 |
-| `PEXELS_API_KEY` | Adım 3 |
+| `PIXABAY_API_KEY` | Adım 3 |
 | `YT_CLIENT_ID` | Adım 5 |
 | `YT_CLIENT_SECRET` | Adım 5 |
 | `YT_REFRESH_TOKEN` | Adım 6 |
