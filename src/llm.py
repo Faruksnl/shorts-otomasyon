@@ -10,7 +10,23 @@ from .common import env, log
 API = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
 
-def _call(prompt: str, models: list, temperature: float = 0.9) -> str:
+def _discover_models(key: str) -> list:
+    """Hesabın erişebildiği 'flash' modellerini listeler (model adları değişirse diye)."""
+    try:
+        r = requests.get("https://generativelanguage.googleapis.com/v1beta/models",
+                         headers={"x-goog-api-key": key}, params={"pageSize": 200}, timeout=60)
+        r.raise_for_status()
+        names = [m["name"].split("/", 1)[1] for m in r.json().get("models", [])
+                 if "generateContent" in m.get("supportedGenerationMethods", [])]
+    except Exception as e:  # noqa: BLE001
+        log("Model listesi alınamadı:", e)
+        return []
+    flash = [n for n in names if "flash" in n and "image" not in n
+             and "tts" not in n and "live" not in n]
+    return sorted(flash, key=lambda n: ("lite" in n, "preview" in n or "exp" in n), )
+
+
+def _call(prompt: str, models: list, temperature: float = 0.9, _discovered: bool = False) -> str:
     key = env("GEMINI_API_KEY")
     body = {
         "contents": [{"role": "user", "parts": [{"text": prompt}]}],
@@ -36,6 +52,11 @@ def _call(prompt: str, models: list, temperature: float = 0.9) -> str:
                 last_err = f"{model}: {e}"
                 time.sleep(5)
         log("LLM modeli atlandı:", last_err)
+    if not _discovered:
+        extra = [m for m in _discover_models(key) if m not in models]
+        if extra:
+            log("Yapılandırılan modeller çalışmadı, bulunan modeller deneniyor:", extra[:3])
+            return _call(prompt, extra[:3], temperature, _discovered=True)
     raise RuntimeError(f"Hiçbir Gemini modeli yanıt vermedi. Son hata: {last_err}")
 
 
