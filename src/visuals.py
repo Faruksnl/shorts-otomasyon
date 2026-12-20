@@ -162,40 +162,53 @@ def placeholder(dest: Path, w: int, h: int, rng: random.Random):
     return "image", dest
 
 
+def _query(src, sc: dict, attempt: int) -> str:
+    """AI kaynaklarına detaylı prompt, stok sitelere kısa arama terimi verilir."""
+    if isinstance(src, (Cloudflare, Pollinations)):
+        return sc.get("prompt") or sc.get("visual") or sc["search"]
+    if attempt == 0:
+        return sc.get("search") or sc.get("visual")
+    return sc.get("search_alt") or sc.get("search") or sc.get("visual")
+
+
 def fetch_all(cfg: dict, scenes: list, outdir: Path, seed: int) -> list:
     outdir.mkdir(parents=True, exist_ok=True)
     rng = random.Random(seed)
     vc = cfg["visuals"]
-    provider = vc["provider"]
-    try:
-        media = vc.get("stock_media", vc.get("pexels_media", "video"))
-        if provider == "pixabay":
-            src = Pixabay(media, rng)
-        elif provider == "pexels":
-            src = Pexels(media, rng)
-        elif provider == "cloudflare":
-            src = Cloudflare(rng)
-        elif provider == "pollinations":
-            src = Pollinations(rng)
-        else:
-            raise ValueError(f"Bilinmeyen görsel sağlayıcı: {provider}")
-    except SystemExit as e:
-        log("Görsel sağlayıcı kullanılamıyor:", e)
-        src = None
+    media = vc.get("stock_media", vc.get("pexels_media", "video"))
+
+    def make(name):
+        try:
+            if name == "pixabay":
+                return Pixabay(media, rng)
+            if name == "pexels":
+                return Pexels(media, rng)
+            if name == "cloudflare":
+                return Cloudflare(rng)
+            if name == "pollinations":
+                return Pollinations(rng)
+            raise ValueError(f"Bilinmeyen görsel sağlayıcı: {name}")
+        except SystemExit as e:
+            log(f"Görsel sağlayıcı '{name}' kullanılamıyor:", e)
+            return None
+
+    sources = [s for s in (make(vc["provider"]),
+                           make(vc["fallback"]) if vc.get("fallback") else None) if s]
 
     results = []
     for i, sc in enumerate(scenes):
         dest = outdir / f"scene_{i:02d}"
         item = None
-        if src:
-            for attempt in range(3):
+        for src in sources:
+            for attempt in range(2):
                 try:
-                    query = sc["visual"] if attempt == 0 else sc.get("visual_alt") or sc["visual"]
-                    item = src.fetch(query, dest)
+                    item = src.fetch(_query(src, sc, attempt), dest)
                     break
                 except Exception as e:  # noqa: BLE001
-                    log(f"Sahne {i+1} görseli alınamadı ({attempt+1}/3):", e)
+                    log(f"Sahne {i+1} görseli alınamadı ({type(src).__name__}, {attempt+1}/2):", e)
                     time.sleep(3 * (attempt + 1))
+            if item:
+                break
         if not item:
             item = placeholder(dest, cfg["video"]["width"], cfg["video"]["height"], rng)
         log(f"Sahne {i+1}: {item[0]} {item[1].name}")

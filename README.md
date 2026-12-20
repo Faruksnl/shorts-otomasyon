@@ -22,7 +22,7 @@ videoyu onayına sunar ve "Yayınla" dersen YouTube'a yükler.
 | Telefon onayı | Telegram botu | Ücretsiz |
 | Fikir + senaryo | Google Gemini veya Groq ücretsiz katman | Ücretsiz |
 | Seslendirme | Microsoft Edge TTS (`edge-tts`) | Ücretsiz |
-| Görsel | Pixabay API (stok video/foto) veya Cloudflare Workers AI (FLUX) | Ücretsiz |
+| Görsel | Cloudflare Workers AI (FLUX) + yedek olarak Pixabay stok video | Ücretsiz |
 | Müzik | YouTube Ses Kitaplığı (atıf gerektirmeyenler) | Ücretsiz |
 | Montaj | FFmpeg | Ücretsiz |
 | Yayın | YouTube Data API v3 | Ücretsiz |
@@ -59,10 +59,15 @@ Bir not defterinde geçici olarak tut.
    yeşil renkli kodu gör (giriş yapmış olman gerekir).
 3. Kodu kopyala → **PIXABAY_API_KEY**
 
-> Yapay zekâ görselleri istersen (isteğe bağlı): https://dash.cloudflare.com ücretsiz hesap →
-> sağ üstteki hesap menüsünden **Account ID**'yi kopyala → **CLOUDFLARE_ACCOUNT_ID**.
-> **My Profile → API Tokens → Create Token → "Workers AI" şablonu** → **CLOUDFLARE_API_TOKEN**.
-> Sonra `config.yaml` içinde `provider: "cloudflare"` yap.
+### 3b) Cloudflare (yapay zekâ görselleri) → `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`
+Varsayılan görsel kaynağı Cloudflare Workers AI (FLUX modeli, günlük ücretsiz kota).
+Çalışmazsa sistem otomatik olarak Pixabay stok videolarına geçer.
+1. https://dash.cloudflare.com/sign-up adresinden ücretsiz hesap aç, e-postanı doğrula.
+2. Sol menüden **Compute (Workers) → Workers AI** (veya **AI → Workers AI**) sayfasına gir.
+3. **Use REST API** kutusunda:
+   - **Account ID**'yi kopyala → **CLOUDFLARE_ACCOUNT_ID**
+   - **Create a Workers AI API Token** → **Create API Token** → çıkan anahtarı kopyala →
+     **CLOUDFLARE_API_TOKEN** (bir kez gösterilir)
 
 ### 4) YouTube kanalı
 1. https://www.youtube.com adresinde Google hesabınla giriş yap.
@@ -121,7 +126,7 @@ Her biri için ayrı secret oluştur (isimler birebir aynı olmalı):
 | `YT_CLIENT_ID` | Adım 5 |
 | `YT_CLIENT_SECRET` | Adım 5 |
 | `YT_REFRESH_TOKEN` | Adım 6 |
-| `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | İsteğe bağlı |
+| `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | Adım 3b |
 
 Secret'lar public repoda bile **gizlidir**; kimse göremez, loglarda `***` olarak görünür.
 

@@ -148,18 +148,14 @@ Sadece şu JSON'u döndür:
 def script(cfg: dict, topic: dict, moods: list) -> dict:
     ch, v = cfg["channel"], cfg["video"]
     words = int(v["target_seconds"] * 2.3)
-    provider = cfg["visuals"]["provider"]
-    if provider in ("pexels", "pixabay"):
-        visual_rule = (
-            "visual: o sahnede EKRANDA GÖRÜNMESİ GEREKEN şeyi anlatan, stok video sitelerinde "
-            "kesin bulunabilecek 1-3 kelimelik İNGİLİZCE arama terimi. Somut ve görsel olsun "
-            "(ör. 'pyramid desert', 'honey bee flower', 'night sky stars', 'old library books'). "
-            "Özel isim, tarih, soyut kavram KULLANMA ('ancient workers wages' yerine 'egypt pyramid').\n"
-            "visual_alt: aynı sahne için daha genel, tek kelimelik yedek terim (ör. 'desert', 'bee').")
-    else:
-        visual_rule = ("visual: yapay zekâ görsel üreticisi için detaylı İNGİLİZCE prompt; sahnede "
-                       "anlatılanı birebir gösteren, dikey kompozisyon, sinematik ışık, "
-                       "fotogerçekçi, yazı/metin İÇERMESİN\nvisual_alt: aynı sahne için kısa yedek prompt")
+    visual_rule = (
+        "Her sahne için görsel alanları:\n"
+        "- prompt: yapay zekâ görsel üreticisi için 1-2 cümlelik İNGİLİZCE prompt. Sahnede "
+        "anlatılanı birebir ve somut olarak göstersin (kim/ne, nerede, hangi dönem), "
+        "fotogerçekçi, dikey kompozisyon. Yazı/harf/logo İÇERMESİN.\n"
+        "- search: stok video sitelerinde kesin bulunabilecek 1-3 kelimelik somut İNGİLİZCE "
+        "arama terimi (ör. 'egypt pyramid', 'honey bee flower'). Özel isim/soyut kavram yok.\n"
+        "- search_alt: daha genel, tek kelimelik yedek arama terimi (ör. 'desert').")
     prompt = f"""Sen YouTube Shorts senaristisin.
 Kanal konusu: {ch['niche']}
 Dil: {ch['language']}
@@ -177,7 +173,7 @@ Sadece şu JSON'u döndür:
   "description": "2-3 cümlelik açıklama + 3-5 hashtag",
   "tags": ["etiket1", "etiket2", "..."],
   "music_mood": "...",
-  "scenes": [{{"text": "seslendirilecek cümle", "visual": "...", "visual_alt": "..."}}]}}"""
+  "scenes": [{{"text": "seslendirilecek cümle", "prompt": "...", "search": "...", "search_alt": "..."}}]}}"""
     data = _json(_call(prompt, cfg["llm"], temperature=0.8))
     if "#shorts" not in data["title"].lower():
         data["title"] = (data["title"][:90] + " #Shorts").strip()

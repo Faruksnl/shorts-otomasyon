@@ -27,7 +27,9 @@ video:
 visuals:
   # Görsel kaynağı: "pixabay" (ücretsiz stok video/fotoğraf),
   # "cloudflare" (ücretsiz yapay zekâ görseli, FLUX), "pexels" veya "pollinations"
-  provider: "pixabay"
+  provider: "cloudflare"
+  # Ana kaynak başarısız olursa kullanılacak yedek
+  fallback: "pixabay"
   # pixabay/pexels için: "video" (hareketli stok klipler) veya "photo"
   stock_media: "video"
 
