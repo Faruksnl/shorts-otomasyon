@@ -2,8 +2,9 @@ name: Günlük Shorts
 
 on:
   schedule:
-    # 06:00 UTC = 09:00 İstanbul (GitHub bazen 5-20 dk gecikebilir)
-    - cron: "0 6 * * *"
+    # 05:52 UTC = 08:52 İstanbul. GitHub zamanlanmış görevleri tam saat başlarında yoğunluktan
+    # geciktirebiliyor; birkaç dakika erken başlatınca mesaj ~09:00 civarında gelir.
+    - cron: "52 5 * * *"
   workflow_dispatch:
     inputs:
       no_upload:
