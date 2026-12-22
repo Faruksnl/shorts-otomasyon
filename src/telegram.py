@@ -49,10 +49,15 @@ class Bot:
             params["reply_markup"] = {"inline_keyboard": buttons}
         return self._req("sendMessage", **params)
 
-    def send_video(self, path, caption: str, buttons=None):
+    def send_video(self, path, caption: str, buttons=None, width=1080, height=1920,
+                   duration=None):
         import json
+        # width/height verilmezse Telegram dikey videoyu yanlış oranla gösterebiliyor
         params = {"chat_id": self.chat_id, "caption": caption[:1000],
-                  "parse_mode": "HTML", "supports_streaming": "true"}
+                  "parse_mode": "HTML", "supports_streaming": "true",
+                  "width": str(width), "height": str(height)}
+        if duration:
+            params["duration"] = str(int(round(duration)))
         if buttons:
             params["reply_markup"] = json.dumps({"inline_keyboard": buttons})
         with open(path, "rb") as f:

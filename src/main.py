@@ -125,7 +125,8 @@ def main():
                 buttons.append([{"text": "🖼 Görselleri yenile", "callback_data": "visuals"},
                                 {"text": "📝 Yeni senaryo", "callback_data": "script"}])
             buttons.append([{"text": "❌ İptal", "callback_data": "cancel"}])
-            msg = bot.send_video(video, caption, buttons)
+            msg = bot.send_video(video, caption, buttons, cfg["video"]["width"],
+                                 cfg["video"]["height"], dur)
             choice = bot.wait_choice(msg["message_id"], {"publish", "visuals", "script", "cancel"},
                                      cfg["approval"]["video_wait_minutes"])
             if choice is None:
