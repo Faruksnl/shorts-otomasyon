@@ -11,12 +11,14 @@ channel:
   audience: "Futbolu seven 13-35 yaş arası Türk izleyiciler (genel kitle, çocuklara özel değil)"
   # Anlatım tarzı (LLM'e verilir)
   style: "Enerjik, oyun gibi, maç anlatıcısı heyecanında ama kısa ve net. İzleyiciyle doğrudan konuş."
-  # Video formatı / sahne yapısı
+  # "quiz": hikâye -> soru -> seçenekler -> 3-2-1 -> cevap -> bilgi (sahneleri kod kurar)
+  # "anlatim": serbest anlatım (aşağıdaki structure metnine göre)
+  format: "quiz"
+  # Video formatı / sahne yapısı (fikir üretiminde ve anlatım formatında kullanılır)
   structure: >-
-    Quiz formatı. 1. sahne: merak uyandıran net bir soru ("Bu rekoru kim kırdı? 3 saniyen var!").
-    2. sahne: iki-üç kısa ipucu veya seçenek (A mı B mi?). 3. sahne: sadece "Üç... iki... bir!".
-    4. sahne: cevap, net ve heyecanlı. 5. sahne: cevapla ilgili kısa ilginç bir bilgi ve
-    "Bildin mi? Yorumlara yaz!" çağrısı. Sorunun cevabı kesin ve doğrulanabilir olmalı.
+    Hikâyeli quiz: önce merak uyandıran kısa bir hikâye (ör. "Dünya Kupası herkesin dört yılda
+    bir beklediği turnuva. Bu isimlerden biri öyle bir şey yaptı ki..."), sonra hikâyeye bağlı
+    net bir soru, 3 seçenek, 3-2-1 sayacı ve cevap. Cevap kesin ve doğrulanabilir olmalı.
   # Görsel kuralları (yapay zekâ görselleri için)
   visual_rules: >-
     Gerçek kişilerin yüzünü, futbolcu isimlerini, kulüp/milli takım logolarını, armaları,
@@ -32,7 +34,7 @@ video:
   target_seconds: 25        # hedef konuşma süresi
   max_seconds: 30           # videonun kesin üst sınırı
   voice: "tr-TR-AhmetNeural"   # alternatif: tr-TR-EmelNeural (kadın sesi)
-  voice_rate: "+8%"            # konuşma hızı
+  voice_rate: "+10%"            # konuşma hızı
   music_volume: 0.12           # arka plan müziği seviyesi (0-1)
   subtitles: true
 

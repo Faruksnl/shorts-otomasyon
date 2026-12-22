@@ -197,3 +197,77 @@ Sadece şu JSON'u döndür:
         data["title"] = (data["title"][:90] + " #Shorts").strip()
     data["title"] = data["title"][:100]
     return data
+
+
+def quiz_script(cfg: dict, topic: dict, moods: list) -> dict:
+    """Quiz formatı: hikâye -> soru -> seçenekler -> 3-2-1 sayaç -> cevap -> bilgi.
+    Sahneleri kod kurar, LLM sadece içeriği yazar."""
+    ch, v = cfg["channel"], cfg["video"]
+    rules = ch.get("visual_rules", "")
+    prompt = f"""Sen futbol kanalı için viral YouTube Shorts quiz senaristisin.
+Kanal konusu: {ch['niche']}
+Dil: {ch['language']}
+Tarz: {ch['style']}
+Video konusu: {topic['title']} - {topic['pitch']}
+
+Video tam olarak şu akışta olacak (toplam en fazla {v.get('max_seconds', 30)} saniye, yaklaşık 70 kelime):
+1) story: 2-3 KISA cümlelik merak uyandıran hikâye girişi. Bağlamı kur, gerilimi artır,
+   son cümle cevabı vermeden soruya bağlansın. Örnek: "Dünya Kupası, herkesin dört yılda bir
+   heyecanla beklediği turnuva." / "Tarihe geçen isimleri biliyor musun?" /
+   "Bu isimlerden biri öyle bir şey yaptı ki, rekoru hâlâ kırılamadı."
+2) question: hikâyeye bağlı tek, net soru (seslendirme). question_screen: ekranda yazacak kısa
+   hâli (en fazla 55 karakter).
+3) options: 3 kısa seçenek (her biri en fazla 22 karakter). Biri kesin doğru, diğerleri inandırıcı.
+4) (sayaç kod tarafından eklenir)
+5) answer_index: doğru seçeneğin sırası (0, 1 veya 2).
+6) fact: cevapla ilgili 1 kısa ilginç bilgi + "Bildin mi? Yorumlara yaz!" (en fazla 18 kelime).
+
+KURALLAR: Cevap kesin, iyi bilinen ve doğrulanabilir bir gerçek olmalı. Emin olmadığın
+rakam/tarih kullanma. Cümleler kısa ve seslendirmeye uygun olsun.
+
+Her görsel için "prompt": yapay zekâ görsel üreticisi için 1-2 cümlelik İNGİLİZCE, fotogerçekçi,
+dikey kompozisyon, sahneyi somut gösteren tarif; yazı/harf içermesin.
+Görsel kuralları: {rules}
+Ayrıca her görsel için "search": stok sitelerde aranacak 1-3 kelimelik İngilizce terim.
+
+music_mood: şu listeden en uygunu: {", ".join(moods)}
+
+Sadece şu JSON'u döndür:
+{{"title": "Merak uyandıran YouTube başlığı, soru şeklinde (en fazla 90 karakter, sonunda #Shorts)",
+  "description": "1-2 cümle + 3-5 hashtag (#futbol #quiz ...)",
+  "tags": ["futbol", "quiz", "..."],
+  "music_mood": "...",
+  "story": [{{"text": "...", "prompt": "...", "search": "..."}}],
+  "question": "...", "question_screen": "...",
+  "question_visual": {{"prompt": "...", "search": "..."}},
+  "options": ["...", "...", "..."],
+  "answer_index": 0,
+  "fact": "...",
+  "fact_visual": {{"prompt": "...", "search": "..."}}}}"""
+    d = _json(_call(prompt, cfg["llm"], temperature=0.8))
+    letters = "ABC"
+    opts = [str(o).strip() for o in d["options"]][:3]
+    ai = int(d.get("answer_index", 0))
+    ai = ai if 0 <= ai < len(opts) else 0
+    qv, fv = d.get("question_visual", {}), d.get("fact_visual", {})
+    scenes = [dict(kind="story", text=s["text"], prompt=s.get("prompt"), search=s.get("search"))
+              for s in d["story"][:3]]
+    qi = len(scenes)
+    scenes.append(dict(kind="question", text=d["question"],
+                       screen=d.get("question_screen") or d["question"],
+                       prompt=qv.get("prompt"), search=qv.get("search")))
+    scenes.append(dict(kind="options",
+                       text=" ".join(f"{letters[i]}: {o}." for i, o in enumerate(opts)),
+                       options=[f"{letters[i]}) {o}" for i, o in enumerate(opts)],
+                       screen=d.get("question_screen") or d["question"], same_visual=qi))
+    scenes.append(dict(kind="countdown", text="", options=scenes[-1]["options"],
+                       screen=scenes[-1]["screen"], same_visual=qi))
+    scenes.append(dict(kind="answer", text=f"Doğru cevap {letters[ai]}: {opts[ai]}!",
+                       answer=f"{letters[ai]}) {opts[ai]}", prompt=fv.get("prompt"),
+                       search=fv.get("search")))
+    scenes.append(dict(kind="fact", text=d["fact"], same_visual=len(scenes) - 1))
+    title = d["title"]
+    if "#shorts" not in title.lower():
+        title = (title[:90] + " #Shorts").strip()
+    return {"title": title[:100], "description": d["description"], "tags": d.get("tags", []),
+            "music_mood": d.get("music_mood", ""), "scenes": scenes}

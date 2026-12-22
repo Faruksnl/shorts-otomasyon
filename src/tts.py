@@ -4,11 +4,18 @@ from pathlib import Path
 
 import edge_tts
 
-from .common import log
+from .common import log, run
 
 
 async def _speak(text: str, voice: str, rate: str, dest: Path):
     await edge_tts.Communicate(text, voice, rate=rate).save(str(dest))
+
+
+def countdown_beeps(dest: Path, seconds: int = 3):
+    """3-2-1 sayacı için her saniye kısa bir 'bip' sesi (son saniye daha tiz)."""
+    expr = r"0.35*sin(2*PI*(880+440*gte(t\,2))*t)*lt(mod(t\,1)\,0.12)"
+    run(["ffmpeg", "-y", "-f", "lavfi", "-i",
+         f"aevalsrc={expr}:s=44100:d={seconds + 0.2}", "-ac", "2", dest])
 
 
 def synthesize(scenes: list, voice: str, rate: str, outdir: Path) -> list:
@@ -16,6 +23,10 @@ def synthesize(scenes: list, voice: str, rate: str, outdir: Path) -> list:
     paths = []
     for i, sc in enumerate(scenes):
         dest = outdir / f"voice_{i:02d}.mp3"
+        if sc.get("kind") == "countdown":
+            countdown_beeps(dest)
+            paths.append(dest)
+            continue
         for attempt in range(3):
             try:
                 asyncio.run(_speak(sc["text"], voice, rate, dest))

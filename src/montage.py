@@ -62,6 +62,92 @@ def _caption_png(text: str, dest: Path, w: int, h: int) -> Path:
     return dest
 
 
+def _wrap(d, text, font, max_w):
+    words, lines, cur = text.split(), [], ""
+    for wd in words:
+        t = (cur + " " + wd).strip()
+        if d.textlength(t, font=font) <= max_w or not cur:
+            cur = t
+        else:
+            lines.append(cur)
+            cur = wd
+    if cur:
+        lines.append(cur)
+    return lines
+
+
+def _card_png(dest: Path, w: int, h: int, header: str = "", question: str = "",
+              rows=(), highlight: int = -1, number: str = "") -> Path:
+    """Quiz kartı: başlık, soru metni, seçenek satırları ve isteğe bağlı büyük sayaç."""
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    pad, box_w = 36, w - 120
+    f_head, f_q, f_row = _font(50), _font(62), _font(56)
+    q_lines = _wrap(d, question, f_q, box_w - 2 * pad) if question else []
+    row_h, gap = 104, 22
+    total = pad + (70 if header else 0) + len(q_lines) * 78 + (30 if rows and q_lines else 0) \
+        + len(rows) * (row_h + gap) + pad
+    x0, y0 = 60, int(h * 0.56) - total // 2
+    d.rounded_rectangle([x0, y0, x0 + box_w, y0 + total], radius=40, fill=(10, 14, 30, 200))
+    y = y0 + pad
+    if header:
+        tw = d.textlength(header, font=f_head)
+        d.text(((w - tw) / 2, y), header, font=f_head, fill=(255, 205, 0))
+        y += 70
+    for line in q_lines:
+        tw = d.textlength(line, font=f_q)
+        d.text(((w - tw) / 2, y), line, font=f_q, fill=(255, 255, 255))
+        y += 78
+    if rows and q_lines:
+        y += 30
+    for i, row in enumerate(rows):
+        hl = i == highlight
+        d.rounded_rectangle([x0 + pad, y, x0 + box_w - pad, y + row_h], radius=24,
+                            fill=(39, 174, 96, 255) if hl else (255, 255, 255, 240))
+        font = f_row
+        while d.textlength(row, font=font) > box_w - 4 * pad and font.size > 34:
+            font = _font(font.size - 4)
+        d.text((x0 + 2 * pad, y + (row_h - font.size) / 2 - 6), row, font=font,
+               fill=(255, 255, 255) if hl else (20, 24, 40))
+        y += row_h + gap
+    if number:
+        f_num = _font(420)
+        tw = d.textlength(number, font=f_num)
+        d.text(((w - tw) / 2, int(h * 0.12)), number, font=f_num, fill=(255, 205, 0),
+               stroke_width=14, stroke_fill=(0, 0, 0))
+    img.save(dest)
+    return dest
+
+
+def _overlays(sc: dict, voice_dur: float, dur: float, w: int, h: int, i: int,
+              outdir: Path, subtitles: bool) -> list:
+    """(png, başlangıç, bitiş) listesi döner."""
+    kind = sc.get("kind")
+    p = lambda name: outdir / f"ov_{i:02d}_{name}.png"  # noqa: E731
+    if kind == "question":
+        return [(_card_png(p("q"), w, h, "SORU", sc.get("screen", sc["text"])), 0, dur)]
+    if kind == "options":
+        return [(_card_png(p("o"), w, h, "", sc.get("screen", ""), sc["options"]), 0, dur)]
+    if kind == "countdown":
+        step = min(1.0, dur / 3)
+        return [(_card_png(p(f"c{n}"), w, h, "", sc.get("screen", ""), sc.get("options", []),
+                           number=str(n)), k * step, dur if n == 1 else (k + 1) * step)
+                for k, n in enumerate((3, 2, 1))]
+    if kind == "answer":
+        return [(_card_png(p("a"), w, h, "DOĞRU CEVAP", "", [sc["answer"]], highlight=0), 0, dur)]
+    if not subtitles or not sc.get("text"):
+        return []
+    parts = _chunks(sc["text"])
+    total_chars = sum(len(x) for x in parts)
+    res, t = [], 0.0
+    for j, part in enumerate(parts):
+        seg = voice_dur * len(part) / total_chars
+        end = dur if j == len(parts) - 1 else t + seg
+        res.append((_caption_png(part, outdir / f"cap_{i:02d}_{j}.png", w, h), t, end))
+        t += seg
+    return res
+
+
 def _chunks(text: str, max_words: int = 6) -> list:
     words = text.split()
     n = max(1, -(-len(words) // max_words))
@@ -69,7 +155,7 @@ def _chunks(text: str, max_words: int = 6) -> list:
     return [" ".join(words[i:i + size]) for i in range(0, len(words), size)]
 
 
-def _scene(i, kind, visual, voice, text, dur, w, h, fps, subtitles, outdir: Path) -> Path:
+def _scene(i, sc, kind, visual, voice, dur, w, h, fps, subtitles, outdir: Path) -> Path:
     out = outdir / f"clip_{i:02d}.mp4"
     frames = int(dur * fps) + 1
     inputs, filters = [], []
@@ -88,20 +174,11 @@ def _scene(i, kind, visual, voice, text, dur, w, h, fps, subtitles, outdir: Path
                        f"trim=duration={dur:.3f}[bg]")
     inputs += ["-i", voice]
     last = "bg"
-    if subtitles:
-        parts = _chunks(text)
-        total_chars = sum(len(p) for p in parts)
-        voice_dur = media_duration(voice)
-        t = 0.0
-        for j, part in enumerate(parts):
-            png = _caption_png(part, outdir / f"cap_{i:02d}_{j}.png", w, h)
-            inputs += ["-i", png]
-            seg = voice_dur * len(part) / total_chars
-            end = dur if j == len(parts) - 1 else t + seg
-            idx = 2 + j
-            filters.append(f"[{last}][{idx}:v]overlay=0:0:enable='between(t,{t:.3f},{end:.3f})'[v{j}]")
-            last = f"v{j}"
-            t += seg
+    for j, (png, t0, t1) in enumerate(_overlays(sc, media_duration(voice), dur, w, h, i,
+                                                outdir, subtitles)):
+        inputs += ["-i", png]
+        filters.append(f"[{last}][{2 + j}:v]overlay=0:0:enable='between(t,{t0:.3f},{t1:.3f})'[v{j}]")
+        last = f"v{j}"
     filters.append(f"[1:a]apad,atrim=duration={dur:.3f},aresample=44100[a]")
     run(["ffmpeg", "-y", *inputs, "-filter_complex", ";".join(filters),
          "-map", f"[{last}]", "-map", "[a]", "-t", f"{dur:.3f}",
@@ -116,9 +193,10 @@ def build(cfg: dict, scenes: list, visuals: list, voices: list, music, outdir: P
     outdir.mkdir(parents=True, exist_ok=True)
     clips = []
     for i, (sc, (kind, path), voice) in enumerate(zip(scenes, visuals, voices)):
-        dur = media_duration(voice) + (0.9 if i == len(scenes) - 1 else 0.25)
+        pause = 0.9 if i == len(scenes) - 1 else (0.0 if sc.get("kind") == "countdown" else 0.25)
+        dur = media_duration(voice) + pause
         log(f"Montaj: sahne {i+1}/{len(scenes)} ({dur:.1f} sn)")
-        clips.append(_scene(i, kind, path, voice, sc["text"], dur, w, h, fps,
+        clips.append(_scene(i, sc, kind, path, voice, dur, w, h, fps,
                             v.get("subtitles", True), outdir))
 
     listfile = outdir / "clips.txt"

@@ -198,6 +198,10 @@ def fetch_all(cfg: dict, scenes: list, outdir: Path, seed: int) -> list:
     results = []
     for i, sc in enumerate(scenes):
         dest = outdir / f"scene_{i:02d}"
+        if sc.get("same_visual") is not None and sc["same_visual"] < len(results):
+            results.append(results[sc["same_visual"]])
+            log(f"Sahne {i+1}: önceki görsel kullanılıyor")
+            continue
         item = None
         for src in sources:
             for attempt in range(2):

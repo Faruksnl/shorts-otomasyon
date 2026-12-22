@@ -69,10 +69,19 @@ def fit_duration(cfg: dict, scenes: list, outdir):
         log(f"Seslendirme {total:.1f} sn, hız {rate:+d}% yapılıyor")
         voices = tts.synthesize(scenes, v["voice"], f"{rate:+d}%", outdir)
     durs = [media_duration(p) for p in voices]
-    while sum(durs) + 0.25 * len(durs) + 0.9 > v.get("max_seconds", 30) and len(scenes) > 3:
-        i = len(scenes) // 2
+    while sum(durs) + 0.25 * len(durs) + 0.9 > v.get("max_seconds", 30):
+        # sadece hikâye/anlatım sahneleri çıkarılabilir; soru, seçenek, sayaç ve cevap kalır
+        removable = [k for k, sc in enumerate(scenes) if sc.get("kind") in (None, "story")]
+        keep_min = 1 if any(sc.get("kind") == "story" for sc in scenes) else 3
+        if len(removable) <= keep_min:
+            break
+        i = removable[len(removable) // 2] if len(removable) > 2 else removable[-1]
         log(f"Süre sınırı için sahne çıkarıldı: {scenes[i]['text']}")
-        scenes, voices, durs = scenes[:i] + scenes[i+1:], voices[:i] + voices[i+1:], durs[:i] + durs[i+1:]
+        scenes = scenes[:i] + scenes[i + 1:]
+        voices, durs = voices[:i] + voices[i + 1:], durs[:i] + durs[i + 1:]
+        for sc in scenes:  # aynı görseli kullanan sahnelerin sırasını düzelt
+            if sc.get("same_visual") is not None and sc["same_visual"] > i:
+                sc["same_visual"] -= 1
     return voices, scenes
 
 
@@ -80,7 +89,10 @@ def produce(cfg: dict, topic: dict, seed: int, meta=None):
     """Videoyu üretir. meta verilirse senaryo yeniden yazılmaz (sadece görseller yenilenir)."""
     rng = random.Random(seed)
     if meta is None:
-        meta = llm.script(cfg, topic, music.available_moods())
+        if cfg["channel"].get("format") == "quiz":
+            meta = llm.quiz_script(cfg, topic, music.available_moods())
+        else:
+            meta = llm.script(cfg, topic, music.available_moods())
     scenes = meta["scenes"]
     out = WORK / f"run_{seed}"
     if out.exists():
