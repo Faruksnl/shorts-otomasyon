@@ -5,12 +5,24 @@
 
 channel:
   # Kanalın ana konusu. Her gün bu konu içinden 2 fikir önerilir.
-  niche: "Şaşırtıcı bilim ve tarih gerçekleri"
+  niche: "Futbol quiz ve ilginç futbol bilgileri (rekorlar, efsane maçlar, Dünya Kupası, Türk futbolu, kurallar)"
   # Videoların dili ve izleyici kitlesi
   language: "Türkçe"
-  audience: "Türkiye'de yaşayan 18-35 yaş arası meraklı izleyiciler"
+  audience: "Futbolu seven 13-35 yaş arası Türk izleyiciler (genel kitle, çocuklara özel değil)"
   # Anlatım tarzı (LLM'e verilir)
-  style: "Merak uyandıran, hızlı tempolu, samimi. İlk cümle güçlü bir kanca olmalı."
+  style: "Enerjik, oyun gibi, maç anlatıcısı heyecanında ama kısa ve net. İzleyiciyle doğrudan konuş."
+  # Video formatı / sahne yapısı
+  structure: >-
+    Quiz formatı. 1. sahne: merak uyandıran net bir soru ("Bu rekoru kim kırdı? 3 saniyen var!").
+    2. sahne: iki-üç kısa ipucu veya seçenek (A mı B mi?). 3. sahne: sadece "Üç... iki... bir!".
+    4. sahne: cevap, net ve heyecanlı. 5. sahne: cevapla ilgili kısa ilginç bir bilgi ve
+    "Bildin mi? Yorumlara yaz!" çağrısı. Sorunun cevabı kesin ve doğrulanabilir olmalı.
+  # Görsel kuralları (yapay zekâ görselleri için)
+  visual_rules: >-
+    Gerçek kişilerin yüzünü, futbolcu isimlerini, kulüp/milli takım logolarını, armaları,
+    sponsor yazılarını ve tanınabilir formaları ÇİZME. Bunun yerine stadyum, top, kupa, saha,
+    taraftar kalabalığı, ışıklar, krampon, kale filesi gibi genel futbol sahneleri kullan.
+    Oyuncu gerekiyorsa arkadan veya siluet olarak, jenerik renkte forma ile göster.
 
 video:
   width: 1080
@@ -48,7 +60,7 @@ youtube:
   # public / unlisted / private
   # Not: Google API denetimi tamamlanana kadar YouTube videoyu yine de private tutar.
   privacy: "public"
-  category_id: "27"          # 27 = Eğitim, 24 = Eğlence, 22 = Kişiler ve Bloglar
+  category_id: "17"          # 17 = Spor, 27 = Eğitim, 24 = Eğlence, 22 = Kişiler ve Bloglar
   made_for_kids: false
   # Videonun yapay zekâ ile üretilmiş gerçekçi içerik barındırdığını bildirir
   contains_synthetic_media: true
