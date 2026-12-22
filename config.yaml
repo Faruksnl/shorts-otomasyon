@@ -35,6 +35,7 @@ video:
   max_seconds: 30           # videonun kesin üst sınırı
   voice: "tr-TR-AhmetNeural"   # alternatif: tr-TR-EmelNeural (kadın sesi)
   voice_rate: "+10%"            # konuşma hızı
+  voice_pitch: "+0Hz"           # ses tonu (ör. "-4Hz" daha kalın)
   music_volume: 0.12           # arka plan müziği seviyesi (0-1)
   subtitles: true
 

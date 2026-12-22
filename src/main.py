@@ -61,13 +61,15 @@ def fit_duration(cfg: dict, scenes: list, outdir):
     v = cfg["video"]
     limit = v.get("max_seconds", 30) - 0.25 * len(scenes) - 0.9
     rate = _rate_pct(v.get("voice_rate", "+0%"))
-    voices = tts.synthesize(scenes, v["voice"], f"{rate:+d}%", outdir)
+    voices = tts.synthesize(scenes, v["voice"], f"{rate:+d}%", outdir,
+                            v.get("voice_pitch", "+0Hz"))
     total = sum(media_duration(p) for p in voices)
     if total > limit:
         need = int((total / limit - 1) * 100) + 3
         rate = min(rate + need, 30)
         log(f"Seslendirme {total:.1f} sn, hız {rate:+d}% yapılıyor")
-        voices = tts.synthesize(scenes, v["voice"], f"{rate:+d}%", outdir)
+        voices = tts.synthesize(scenes, v["voice"], f"{rate:+d}%", outdir,
+                            v.get("voice_pitch", "+0Hz"))
     durs = [media_duration(p) for p in voices]
     while sum(durs) + 0.25 * len(durs) + 0.9 > v.get("max_seconds", 30):
         # sadece hikâye/anlatım sahneleri çıkarılabilir; soru, seçenek, sayaç ve cevap kalır

@@ -222,6 +222,12 @@ Video tam olarak şu akışta olacak (toplam en fazla {v.get('max_seconds', 30)}
 5) answer_index: doğru seçeneğin sırası (0, 1 veya 2).
 6) fact: cevapla ilgili 1 kısa ilginç bilgi + "Bildin mi? Yorumlara yaz!" (en fazla 18 kelime).
 
+pronunciations: metinde geçen TÜM yabancı özel isimlerin (oyuncu, kulüp, şehir, ülke) ve
+kısaltmaların Türkçe seslendirme motorunun doğru okuyacağı şekilde Türkçe harflerle yazılmış
+okunuşu. Örnek: {{"Just Fontaine": "Jüst Fonten", "Miroslav Klose": "Miroslav Kloze",
+"Zinedine Zidane": "Zinedin Zidan", "Manchester United": "Mençestır Yunayted", "FIFA": "Fifa"}}.
+Türkçe isimleri ekleme.
+
 KURALLAR: Cevap kesin, iyi bilinen ve doğrulanabilir bir gerçek olmalı. Emin olmadığın
 rakam/tarih kullanma. Cümleler kısa ve seslendirmeye uygun olsun.
 
@@ -243,7 +249,8 @@ Sadece şu JSON'u döndür:
   "options": ["...", "...", "..."],
   "answer_index": 0,
   "fact": "...",
-  "fact_visual": {{"prompt": "...", "search": "..."}}}}"""
+  "fact_visual": {{"prompt": "...", "search": "..."}},
+  "pronunciations": {{"Yabancı İsim": "Türkçe okunuşu"}}}}"""
     d = _json(_call(prompt, cfg["llm"], temperature=0.8))
     letters = "ABC"
     opts = [str(o).strip() for o in d["options"]][:3]
@@ -269,5 +276,17 @@ Sadece şu JSON'u döndür:
     title = d["title"]
     if "#shorts" not in title.lower():
         title = (title[:90] + " #Shorts").strip()
+    apply_pronunciations(scenes, d.get("pronunciations") or {})
     return {"title": title[:100], "description": d["description"], "tags": d.get("tags", []),
             "music_mood": d.get("music_mood", ""), "scenes": scenes}
+
+
+def apply_pronunciations(scenes: list, mapping: dict):
+    """Seslendirme için 'say' alanı üretir: yabancı isimler Türkçe okunuşla değiştirilir,
+    ekranda görünen metin (text) aynı kalır."""
+    pairs = sorted(((k, v) for k, v in mapping.items() if k and v), key=lambda kv: -len(kv[0]))
+    for sc in scenes:
+        say = sc.get("text", "")
+        for k, v in pairs:
+            say = re.sub(rf"(?<!\w){re.escape(k)}(?!\w)", v, say)
+        sc["say"] = say
