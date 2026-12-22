@@ -14,8 +14,8 @@ channel:
   # "quiz": hikâye -> soru -> seçenekler -> 3-2-1 -> cevap -> bilgi (sahneleri kod kurar)
   # "anlatim": serbest anlatım (aşağıdaki structure metnine göre)
   format: "quiz"
-  # Seçeneklerden sonra, 3-2-1'den önce ekranda 2 saniye görünen yazı
-  think_text: "Düşünmek için 2 saniyen var!"
+  # Seçeneklerden sonra 2 sn bekleme + 3-2-1 sayacı = toplam 5 sn düşünme süresi
+  think_text: "Düşünmek için 5 saniyen var!"
   # Video formatı / sahne yapısı (fikir üretiminde ve anlatım formatında kullanılır)
   structure: >-
     Hikâyeli quiz: önce merak uyandıran kısa bir hikâye (ör. "Dünya Kupası herkesin dört yılda

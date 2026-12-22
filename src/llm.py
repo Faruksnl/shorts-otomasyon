@@ -297,7 +297,7 @@ Sadece şu JSON'u döndür:
                        screen=d.get("question_screen") or d["question"], same_visual=qi))
     scenes.append(dict(kind="think", text="", options=scenes[-1]["options"],
                        screen=scenes[-1]["screen"], same_visual=qi,
-                       banner=ch.get("think_text", "Düşünmek için 2 saniyen var!")))
+                       banner=ch.get("think_text", "Düşünmek için 5 saniyen var!")))
     scenes.append(dict(kind="countdown", text="", options=scenes[-1]["options"],
                        screen=scenes[-1]["screen"], same_visual=qi))
     scenes.append(dict(kind="answer", text=f"Doğru cevap {spoken[ai].lower()}: {opts[ai]}!",
