@@ -16,7 +16,8 @@ permissions:
 
 concurrency:
   group: daily-short
-  cancel-in-progress: false
+  # Yeni çalıştırma başlatılırsa, onay bekleyen eski çalıştırma iptal edilir
+  cancel-in-progress: true
 
 jobs:
   short:
