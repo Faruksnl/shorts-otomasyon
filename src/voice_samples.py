@@ -9,18 +9,16 @@ from .tts import _speak
 
 TEXT = ("Dünya Kupası, herkesin dört yılda bir heyecanla beklediği turnuva. "
         "Tarihe geçen isimleri biliyor musun? Bu isimlerden biri öyle bir şey yaptı ki, "
-        "rekoru tam altmış yıldır kırılamadı. Peki kim? A: Jüst Fonten. B: Miroslav Kloze. "
-        "C: Pele. Üç, iki, bir! Doğru cevap A!")
+        "rekoru tam altmış yıldır kırılamadı. Peki kim? Bir: Jüst Fonten. İki: Miroslav Kloze. "
+        "Üç: Pele. Üç, iki, bir! Doğru cevap bir: Jüst Fonten!")
 
 VOICES = [
-    ("1", "tr-TR-AhmetNeural", "+0%", "+0Hz", "Ahmet (Türkçe erkek, normal hız)"),
-    ("2", "tr-TR-AhmetNeural", "+5%", "-4Hz", "Ahmet (biraz kalın, hafif hızlı)"),
-    ("3", "tr-TR-EmelNeural", "+0%", "+0Hz", "Emel (Türkçe kadın)"),
-    ("4", "en-US-AndrewMultilingualNeural", "+0%", "+0Hz", "Andrew (çok dilli, erkek)"),
-    ("5", "en-US-BrianMultilingualNeural", "+0%", "+0Hz", "Brian (çok dilli, erkek)"),
-    ("6", "de-DE-FlorianMultilingualNeural", "+0%", "+0Hz", "Florian (çok dilli, erkek)"),
-    ("7", "en-US-AvaMultilingualNeural", "+0%", "+0Hz", "Ava (çok dilli, kadın)"),
-    ("8", "en-US-EmmaMultilingualNeural", "+0%", "+0Hz", "Emma (çok dilli, kadın)"),
+    ("1", "en-US-AndrewMultilingualNeural", "+0%", "+0Hz", "Andrew (normal hız)"),
+    ("2", "en-US-AndrewMultilingualNeural", "+8%", "+0Hz", "Andrew (biraz hızlı)"),
+    ("3", "en-US-AvaMultilingualNeural", "-8%", "+0Hz", "Ava (yavaşlatılmış)"),
+    ("4", "en-US-AvaMultilingualNeural", "-4%", "-2Hz", "Ava (hafif yavaş, biraz yumuşak)"),
+    ("5", "en-US-EmmaMultilingualNeural", "+6%", "+0Hz", "Emma (biraz hızlandırılmış)"),
+    ("6", "en-US-BrianMultilingualNeural", "+10%", "+0Hz", "Brian (hızlandırılmış)"),
 ]
 
 

@@ -215,7 +215,7 @@ Video tam olarak şu akışta olacak (toplam en fazla {v.get('max_seconds', 30)}
    son cümle cevabı vermeden soruya bağlansın. Örnek: "Dünya Kupası, herkesin dört yılda bir
    heyecanla beklediği turnuva." / "Tarihe geçen isimleri biliyor musun?" /
    "Bu isimlerden biri öyle bir şey yaptı ki, rekoru hâlâ kırılamadı."
-2) question: hikâyeye bağlı tek, net soru (seslendirme). question_screen: ekranda yazacak kısa
+2) question: hikâyeye bağlı tek, net soru (şıklara "A/B/C" diye atıf yapma) (seslendirme). question_screen: ekranda yazacak kısa
    hâli (en fazla 55 karakter).
 3) options: 3 kısa seçenek (her biri en fazla 22 karakter). Biri kesin doğru, diğerleri inandırıcı.
 4) (sayaç kod tarafından eklenir)
@@ -252,7 +252,8 @@ Sadece şu JSON'u döndür:
   "fact_visual": {{"prompt": "...", "search": "..."}},
   "pronunciations": {{"Yabancı İsim": "Türkçe okunuşu"}}}}"""
     d = _json(_call(prompt, cfg["llm"], temperature=0.8))
-    letters = "ABC"
+    nums = ["1", "2", "3"]
+    spoken = ["Bir", "İki", "Üç"]
     opts = [str(o).strip() for o in d["options"]][:3]
     ai = int(d.get("answer_index", 0))
     ai = ai if 0 <= ai < len(opts) else 0
@@ -264,13 +265,13 @@ Sadece şu JSON'u döndür:
                        screen=d.get("question_screen") or d["question"],
                        prompt=qv.get("prompt"), search=qv.get("search")))
     scenes.append(dict(kind="options",
-                       text=" ".join(f"{letters[i]}: {o}." for i, o in enumerate(opts)),
-                       options=[f"{letters[i]}) {o}" for i, o in enumerate(opts)],
+                       text=" ".join(f"{spoken[i]}: {o}." for i, o in enumerate(opts)),
+                       options=[f"{nums[i]}) {o}" for i, o in enumerate(opts)],
                        screen=d.get("question_screen") or d["question"], same_visual=qi))
     scenes.append(dict(kind="countdown", text="", options=scenes[-1]["options"],
                        screen=scenes[-1]["screen"], same_visual=qi))
-    scenes.append(dict(kind="answer", text=f"Doğru cevap {letters[ai]}: {opts[ai]}!",
-                       answer=f"{letters[ai]}) {opts[ai]}", prompt=fv.get("prompt"),
+    scenes.append(dict(kind="answer", text=f"Doğru cevap {spoken[ai].lower()}: {opts[ai]}!",
+                       answer=f"{nums[ai]}) {opts[ai]}", prompt=fv.get("prompt"),
                        search=fv.get("search")))
     scenes.append(dict(kind="fact", text=d["fact"], same_visual=len(scenes) - 1))
     title = d["title"]
