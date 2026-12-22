@@ -142,10 +142,9 @@ Bundan sonra her sabah 09:00'da kendiliğinden çalışır.
 
 ## Önemli notlar
 
-- **Videolar ilk başta "gizli" yüklenebilir.** Google, denetlenmemiş API projelerinden yüklenen
-  videoları gizli tutar. Video yine de yüklenir; YouTube Studio uygulamasından görünürlüğü
-  **Herkese açık** yapman yeterli. Bu kısıtı kaldırmak için ücretsiz denetim başvurusu:
-  https://support.google.com/youtube/contact/yt_api_form
+- **Yükleme modu:** `config.yaml` → `youtube.mode`. `api` = otomatik yükleme (22.12.2026'da
+  test edildi, video herkese açık yayınlandı). YouTube ileride API yüklemelerini gizli tutmaya
+  başlarsa `manual` yap: video Telegram'a dosya olarak gelir, YouTube uygulamasından yüklersin.
 - GitHub'ın zamanlayıcısı bazen **5-20 dakika gecikebilir**.
 - Fikir mesajına **3 saat**, video onayına **2,5 saat** içinde cevap vermezsen o gün atlanır
   (`config.yaml` → `approval` bölümünden değiştirilebilir).
