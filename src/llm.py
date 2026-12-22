@@ -213,7 +213,9 @@ Video konusu: {topic['title']} - {topic['pitch']}
 Video tam olarak şu akışta olacak (toplam en fazla {v.get('max_seconds', 30)} saniye, yaklaşık 80 kelime):
 1) story: 2-3 KISA cümlelik merak uyandıran hikâye girişi. Hikâye TEK bir olay/rekor/kişi
    etrafında dönmeli, her cümle bir öncekinin devamı olmalı (kopuk, genel cümleler yok).
-   Bağlamı kur, gerilimi artır, son cümle cevabı vermeden soruya bağlansın. Örnek: "Dünya Kupası, herkesin dört yılda bir
+   Bağlamı kur, gerilimi artır, son cümle cevabı vermeden soruya bağlansın.
+   Hikâyede doğru cevabın adı/soyadı/takma adı KESİNLİKLE geçmesin, gizem korunmalı.
+   Sadece çok iyi bilinen, kesin doğru bilgileri kullan. Örnek: "Dünya Kupası, herkesin dört yılda bir
    heyecanla beklediği turnuva." / "Tarihe geçen isimleri biliyor musun?" /
    "Bu isimlerden biri öyle bir şey yaptı ki, rekoru hâlâ kırılamadı."
 2) question: hikâyeye bağlı tek, net soru (şıklara "A/B/C" diye atıf yapma) (seslendirme). question_screen: ekranda yazacak kısa
@@ -257,9 +259,23 @@ Sadece şu JSON'u döndür:
   "fact": "...",
   "fact_visual": {{"prompt": "...", "search": "..."}},
   "pronunciations": {{"Yabancı İsim": "Türkçe okunuşu"}}}}"""
-    d = _json(_call(prompt, cfg["llm"], temperature=0.8))
-    if cfg["llm"].get("review", True):
-        d = review_quiz(cfg, topic, d)
+    d, problems = None, []
+    for attempt in range(cfg["llm"].get("max_script_attempts", 3)):
+        extra = ""
+        if problems:
+            extra = ("\n\nÖNCEKİ DENEMEDEKİ HATALAR (bunları tekrarlama, gerekirse farklı ve çok "
+                     "iyi bilinen bir soru seç):\n- " + "\n- ".join(problems))
+        cand = _json(_call(prompt + extra, cfg["llm"], temperature=0.8))
+        if cfg["llm"].get("review", True):
+            cand = review_quiz(cfg, topic, cand)
+        problems = quiz_problems(cand)
+        if not problems:
+            d = cand
+            break
+        log(f"Senaryo reddedildi ({attempt + 1}. deneme):", problems)
+        d = cand
+    if problems:
+        raise RuntimeError("Doğrulamadan geçen senaryo yazılamadı: " + "; ".join(problems))
     nums = ["1", "2", "3"]
     spoken = ["Bir", "İki", "Üç"]
     raw = d["options"][:3]
@@ -310,10 +326,68 @@ def apply_pronunciations(scenes: list, mapping: dict):
 REVIEW_KEYS = {"story", "question", "options", "answer_index", "fact"}
 
 
+def _opt_name(o) -> str:
+    return (o.get("name") if isinstance(o, dict) else str(o)).strip()
+
+
+def quiz_problems(d: dict) -> list:
+    """Kodla yapılan kesin kontroller: cevap hikâyede/soruda geçiyor mu, yapı doğru mu,
+    editör bilgiden emin mi."""
+    probs = []
+    if not REVIEW_KEYS.issubset(d) or len(d.get("options", [])) < 3 or not d.get("story"):
+        return ["Senaryo eksik alanlar içeriyor."]
+    ai = d.get("answer_index")
+    if not isinstance(ai, int) or not 0 <= ai < 3:
+        return ["answer_index geçersiz."]
+    answer = _opt_name(d["options"][ai])
+    before = " ".join(s_.get("text", "") for s_ in d["story"]) + " " + d.get("question", "") \
+        + " " + d.get("question_screen", "")
+    low = before.lower()
+    # cevabın tam adı ya da 3 harften uzun herhangi bir parçası (soyadı vb.) önce geçmemeli
+    for part in [answer] + [p for p in re.split(r"[\s\-]+", answer) if len(p) > 3]:
+        if re.search(rf"(?<!\w){re.escape(part.lower())}", low):
+            probs.append(f"Cevap ('{answer}') hikâyede veya soruda geçiyor, cevap ele veriliyor.")
+            break
+    names = [_opt_name(o).lower() for o in d["options"][:3]]
+    if len(set(names)) < 3:
+        probs.append("Seçenekler birbirinin aynısı.")
+    conf = d.get("confidence")
+    if isinstance(conf, (int, float)) and conf < 8:
+        probs.append(f"Editör bilginin doğruluğundan emin değil (güven {conf}/10): "
+                     f"{d.get('review_notes', '')}")
+    return probs
+
+
+def wiki_evidence(d: dict) -> str:
+    """Seçeneklerdeki isimler için İngilizce Wikipedia özetlerini getirir (ücretsiz, anahtarsız)."""
+    ua = {"User-Agent": "shorts-otomasyon/1.0 (https://github.com/Faruksnl/shorts-otomasyon)"}
+    out = []
+    for o in d.get("options", [])[:3]:
+        name = _opt_name(o)
+        try:
+            r = requests.get("https://en.wikipedia.org/w/api.php", headers=ua, timeout=20, params={
+                "action": "query", "list": "search", "srsearch": f"{name} football",
+                "srlimit": 1, "format": "json"})
+            hits = r.json().get("query", {}).get("search", [])
+            if not hits:
+                continue
+            title = hits[0]["title"]
+            r = requests.get("https://en.wikipedia.org/api/rest_v1/page/summary/"
+                             + requests.utils.quote(title.replace(" ", "_")),
+                             headers=ua, timeout=20)
+            extract = r.json().get("extract", "")
+            if extract:
+                out.append(f"- {name} → {title}: {extract[:700]}")
+        except Exception as e:  # noqa: BLE001
+            log("Wikipedia bilgisi alınamadı:", name, e)
+    return "\n".join(out)
+
+
 def review_quiz(cfg: dict, topic: dict, d: dict) -> dict:
     """İkinci bir yapay zekâ çağrısıyla senaryoyu editör gibi denetler ve düzeltir:
     hikâye akışı, soru-cevap doğruluğu, belirsiz bilgiler, Türkçe akıcılık."""
     ch = cfg["channel"]
+    evidence = wiki_evidence(d)
     prompt = f"""Sen titiz bir futbol editörü ve Türkçe metin yazarısın. Aşağıdaki YouTube Shorts
 quiz senaryosunu denetle ve gerekiyorsa DÜZELT.
 
@@ -332,17 +406,29 @@ Kontrol listesi:
 3. SORU-CEVAP: Sorunun tek bir doğru cevabı olmalı ve answer_index o seçeneği göstermeli.
    Diğer seçenekler yanlış ama inandırıcı olmalı. intro betimlemeleri cevabı ele vermemeli.
 4. TÜRKÇE: Doğal, akıcı, konuşma diline uygun, kısa cümleler. Çeviri kokan ifade olmasın.
-5. pronunciations: metindeki tüm yabancı isimler için Türkçe okunuş eksiksiz olsun.
+5. CEVAP SIZDIRMA YASAK: story cümleleri, question ve question_screen doğru cevabın adını,
+   soyadını, takma adını ya da cevabı doğrudan ele veren detayı (ör. "ilk kırmızı kartı X
+   gördü") ASLA içermemeli. Hikâye gizemi kurar, cevabı sadece answer ve fact söyler.
+   Hikâyede cevap geçiyorsa hikâyeyi gizemli olacak şekilde yeniden yaz.
+6. BETİMLEMELER: options[].intro alanları her seçenek için gerçeğe uygun olmalı
+   (uyruk, mevki, takma ad doğru mu?).
+7. pronunciations: metindeki tüm yabancı isimler için Türkçe okunuş eksiksiz olsun.
+
+Kaynak bilgiler (Wikipedia özetleri, doğruluk kontrolü için kullan; senaryo bunlarla
+çelişiyorsa senaryoyu kaynağa göre düzelt):
+{evidence or "(kaynak bulunamadı, sadece kesin bildiğin bilgilere güven)"}
 
 Senaryo:
 {json.dumps(d, ensure_ascii=False)}
 
-Düzeltilmiş senaryoyu AYNI JSON şemasıyla döndür ve sonuna "review_notes" alanında
-yaptığın değişiklikleri kısaca yaz (değişiklik yoksa "değişiklik yok")."""
+Düzeltilmiş senaryoyu AYNI JSON şemasıyla döndür. Ek olarak:
+- "review_notes": yaptığın değişiklikler (yoksa "değişiklik yok")
+- "confidence": düzeltilmiş senaryodaki soru-cevap ve bilgilerin doğruluğundan ne kadar
+  eminsin, 1-10 arası tam sayı (kaynaklarla doğrulandıysa 9-10)."""
     try:
         r = _json(_call(prompt, cfg["llm"], temperature=0.3))
         if not REVIEW_KEYS.issubset(r) or len(r.get("options", [])) < 3 \
-                or not r.get("story"):
+                or not r.get("story") or not isinstance(r.get("answer_index"), int):
             log("Editör yanıtı eksik, ilk senaryo kullanılıyor.")
             return d
         log("Editör notları:", r.get("review_notes", "-"))
