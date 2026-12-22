@@ -7,6 +7,8 @@ import requests
 
 from .common import env, log
 
+DEFAULT_STRUCTURE = ("1. sahne izleyiciyi durduran bir kanca olsun, son sahne yorum yapmaya "
+                     "veya takip etmeye teşvik etsin.")
 GROQ_API = "https://api.groq.com/openai/v1/chat/completions"
 API = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
@@ -143,6 +145,7 @@ def topic_options(cfg: dict, history: list) -> list:
 Kanal konusu: {ch['niche']}
 Dil: {ch['language']}
 Hedef kitle: {ch['audience']}
+Video formatı: {ch.get('structure') or DEFAULT_STRUCTURE}
 
 Bugün için birbirinden farklı 2 Shorts video fikri öner. Her fikir 30-50 saniyede
 anlatılabilecek, tek bir net bilgi/hikâye içermeli ve doğruluğu kontrol edilebilir olmalı.
@@ -176,9 +179,11 @@ Tarz: {ch['style']}
 Video konusu: {topic['title']} - {topic['pitch']}
 
 Tam {v['scenes']} sahnelik, toplam yaklaşık {words} kelimelik bir seslendirme metni yaz.
-Her sahne tek bir kısa cümle (en fazla 14 kelime). Video {v.get('max_seconds', 30)} saniyeyi GEÇMEMELİ, gereksiz söz yok. 1. sahne izleyiciyi durduran bir kanca olsun,
-son sahne yorum yapmaya veya takip etmeye teşvik etsin. Kesin olmayan bilgiyi kesinmiş gibi sunma.
+Her sahne tek bir kısa cümle (en fazla 14 kelime). Video {v.get('max_seconds', 30)} saniyeyi GEÇMEMELİ, gereksiz söz yok.
+Sahne yapısı: {ch.get('structure') or DEFAULT_STRUCTURE}
+Kesin olmayan bilgiyi kesinmiş gibi sunma; emin olmadığın istatistik/tarih verme.
 {visual_rule}
+{('Görsel kuralları: ' + ch['visual_rules']) if ch.get('visual_rules') else ''}
 music_mood: şu listeden videoya en uygun olan: {", ".join(moods)}
 
 Sadece şu JSON'u döndür:
