@@ -67,13 +67,21 @@ def fit_duration(cfg: dict, scenes: list, outdir):
     voice_list = [v["voice"]] + [x for x in v.get("voice_fallbacks", []) if x != v["voice"]]
     voices, used = tts.synthesize_with_fallback(scenes, voice_list, f"{rate:+d}%", outdir,
                                                 v.get("voice_pitch", "+0Hz"))
+    speech = [p for p, sc in zip(voices, scenes) if sc.get("kind") not in ("countdown", "think")]
     total = sum(media_duration(p) for p in voices)
-    if total > limit:
-        need = int((total / limit - 1) * 100) + 3
-        rate = min(rate + need, rate_cap)
-        log(f"Seslendirme {total:.1f} sn, hız {rate:+d}% yapılıyor")
-        voices = tts.synthesize(scenes, used, f"{rate:+d}%", outdir,
-                                v.get("voice_pitch", "+0Hz"))
+    if total > limit and speech:
+        # Ses servisine tekrar gitmeden, sesi tonunu bozmadan yerelde hızlandır (atempo)
+        speech_total = sum(media_duration(p) for p in speech)
+        fixed = total - speech_total
+        factor = min((speech_total / max(limit - fixed, 1)) * 1.02,
+                     1 + (rate_cap - rate) / 100)
+        log(f"Seslendirme {total:.1f} sn, konuşma x{factor:.2f} hızlandırılıyor")
+        for i, (p, sc) in enumerate(zip(voices, scenes)):
+            if sc.get("kind") in ("countdown", "think"):
+                continue
+            fast = p.with_name(p.stem + "_fast.mp3")
+            run_ffmpeg(["ffmpeg", "-y", "-i", p, "-filter:a", f"atempo={factor:.3f}", fast])
+            voices[i] = fast
     durs = [media_duration(p) for p in voices]
     while sum(durs) + 0.25 * len(durs) + 0.9 > v.get("max_seconds", 30):
         # sadece hikâye/anlatım sahneleri çıkarılabilir; soru, seçenek, sayaç ve cevap kalır

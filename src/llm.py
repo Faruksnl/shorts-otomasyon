@@ -406,6 +406,8 @@ Kontrol listesi:
 3. SORU-CEVAP: Sorunun tek bir doğru cevabı olmalı ve answer_index o seçeneği göstermeli.
    Diğer seçenekler yanlış ama inandırıcı olmalı. intro betimlemeleri cevabı ele vermemeli.
 4. TÜRKÇE: Doğal, akıcı, konuşma diline uygun, kısa cümleler. Çeviri kokan ifade olmasın.
+   UZUNLUK: story toplam en fazla 40 kelime, question en fazla 15, her intro en fazla 7,
+   fact en fazla 18 kelime. Metni UZATMA; gerekirse kısalt.
 5. CEVAP SIZDIRMA YASAK: story cümleleri, question ve question_screen doğru cevabın adını,
    soyadını, takma adını ya da cevabı doğrudan ele veren detayı (ör. "ilk kırmızı kartı X
    gördü") ASLA içermemeli. Hikâye gizemi kurar, cevabı sadece answer ve fact söyler.

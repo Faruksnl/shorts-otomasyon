@@ -63,12 +63,20 @@ def synthesize(scenes: list, voice: str, rate: str, outdir: Path, pitch: str = "
             paths.append(dest)
             continue
         text = clean_for_tts(numbers_to_words(sc.get("say") or sc["text"]))
+        marker = dest.with_suffix(".txt")
+        key = f"{voice}|{rate}|{pitch}|{text}"
+        if dest.exists() and dest.stat().st_size > 1000 and marker.exists() \
+                and marker.read_text(encoding="utf-8") == key:
+            paths.append(dest)  # aynı metin daha önce seslendirilmiş, tekrar isteme
+            continue
+        time.sleep(1.5)  # servisi art arda isteklerle zorlamamak için
         delays = [5, 10, 20, 30]
         for attempt in range(len(delays) + 1):
             try:
                 asyncio.run(_speak(text, voice, rate, dest, pitch))
                 if not dest.exists() or dest.stat().st_size < 1000:
                     raise RuntimeError("Boş ses dosyası döndü")
+                marker.write_text(key, encoding="utf-8")
                 break
             except Exception as e:  # noqa: BLE001
                 log(f"TTS hatası [{voice}] ({attempt + 1}/{len(delays) + 1}):", e)
