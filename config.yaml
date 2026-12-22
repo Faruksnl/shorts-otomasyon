@@ -51,6 +51,9 @@ visuals:
   fallback: "pixabay"
   # Bu sahnelerde önce hareketli stok futbol klipleri (Pixabay) denenir, bulunamazsa AI görsel
   stock_first_kinds: ["story"]
+  # Stok klibin etiketlerinde bu kelimelerden en az biri yoksa klip KULLANILMAZ
+  # (alakasız görsel yerine o sahne için yapay zekâ görseli üretilir)
+  stock_required_tags: ["football", "soccer", "stadium", "goal", "ball", "fans", "pitch", "footballer", "world cup", "trophy", "sports", "sport"]
   # pixabay/pexels için: "video" (hareketli stok klipler) veya "photo"
   stock_media: "video"
 

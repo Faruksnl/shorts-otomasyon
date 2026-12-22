@@ -211,8 +211,9 @@ Tarz: {ch['style']}
 Video konusu: {topic['title']} - {topic['pitch']}
 
 Video tam olarak şu akışta olacak (toplam en fazla {v.get('max_seconds', 30)} saniye, yaklaşık 80 kelime):
-1) story: 2-3 KISA cümlelik merak uyandıran hikâye girişi. Bağlamı kur, gerilimi artır,
-   son cümle cevabı vermeden soruya bağlansın. Örnek: "Dünya Kupası, herkesin dört yılda bir
+1) story: 2-3 KISA cümlelik merak uyandıran hikâye girişi. Hikâye TEK bir olay/rekor/kişi
+   etrafında dönmeli, her cümle bir öncekinin devamı olmalı (kopuk, genel cümleler yok).
+   Bağlamı kur, gerilimi artır, son cümle cevabı vermeden soruya bağlansın. Örnek: "Dünya Kupası, herkesin dört yılda bir
    heyecanla beklediği turnuva." / "Tarihe geçen isimleri biliyor musun?" /
    "Bu isimlerden biri öyle bir şey yaptı ki, rekoru hâlâ kırılamadı."
 2) question: hikâyeye bağlı tek, net soru (şıklara "A/B/C" diye atıf yapma) (seslendirme). question_screen: ekranda yazacak kısa
@@ -257,6 +258,8 @@ Sadece şu JSON'u döndür:
   "fact_visual": {{"prompt": "...", "search": "..."}},
   "pronunciations": {{"Yabancı İsim": "Türkçe okunuşu"}}}}"""
     d = _json(_call(prompt, cfg["llm"], temperature=0.8))
+    if cfg["llm"].get("review", True):
+        d = review_quiz(cfg, topic, d)
     nums = ["1", "2", "3"]
     spoken = ["Bir", "İki", "Üç"]
     raw = d["options"][:3]
@@ -302,3 +305,50 @@ def apply_pronunciations(scenes: list, mapping: dict):
         for k, v in pairs:
             say = re.sub(rf"(?<!\w){re.escape(k)}(?!\w)", v, say)
         sc["say"] = say
+
+
+REVIEW_KEYS = {"story", "question", "options", "answer_index", "fact"}
+
+
+def review_quiz(cfg: dict, topic: dict, d: dict) -> dict:
+    """İkinci bir yapay zekâ çağrısıyla senaryoyu editör gibi denetler ve düzeltir:
+    hikâye akışı, soru-cevap doğruluğu, belirsiz bilgiler, Türkçe akıcılık."""
+    ch = cfg["channel"]
+    prompt = f"""Sen titiz bir futbol editörü ve Türkçe metin yazarısın. Aşağıdaki YouTube Shorts
+quiz senaryosunu denetle ve gerekiyorsa DÜZELT.
+
+Kanal: {ch['niche']}
+Konu: {topic['title']}
+
+Kontrol listesi:
+1. HİKÂYE AKIŞI: story cümleleri tek bir olay/kişi/rekor etrafında, birbirine mantıklı
+   bağlanan akıcı bir anlatı mı? Her cümle bir öncekinin devamı olmalı, konudan kopuk,
+   genel geçer veya birbirinden alakasız cümleler OLMAMALI. Son story cümlesi soruya doğal
+   bir merakla geçmeli ("...öyle bir şey yaptı ki"). Gerekirse hikâyeyi baştan yaz.
+2. DOĞRULUK: Tüm bilgiler (isim, yıl, sayı, rekor) gerçekten doğru ve iyi bilinen
+   bilgiler mi? "söyleniyor", "iddia ediliyor", "olabilir" gibi belirsiz ifadeler OLMAMALI.
+   Emin olmadığın bir bilgi varsa onu çıkar ya da kesin bildiğin bir bilgiyle değiştir.
+   Soru şüpheliyse soruyu kesin cevaplı başka bir soruyla değiştir.
+3. SORU-CEVAP: Sorunun tek bir doğru cevabı olmalı ve answer_index o seçeneği göstermeli.
+   Diğer seçenekler yanlış ama inandırıcı olmalı. intro betimlemeleri cevabı ele vermemeli.
+4. TÜRKÇE: Doğal, akıcı, konuşma diline uygun, kısa cümleler. Çeviri kokan ifade olmasın.
+5. pronunciations: metindeki tüm yabancı isimler için Türkçe okunuş eksiksiz olsun.
+
+Senaryo:
+{json.dumps(d, ensure_ascii=False)}
+
+Düzeltilmiş senaryoyu AYNI JSON şemasıyla döndür ve sonuna "review_notes" alanında
+yaptığın değişiklikleri kısaca yaz (değişiklik yoksa "değişiklik yok")."""
+    try:
+        r = _json(_call(prompt, cfg["llm"], temperature=0.3))
+        if not REVIEW_KEYS.issubset(r) or len(r.get("options", [])) < 3 \
+                or not r.get("story"):
+            log("Editör yanıtı eksik, ilk senaryo kullanılıyor.")
+            return d
+        log("Editör notları:", r.get("review_notes", "-"))
+        for k in d:  # editörün atladığı alanları koru
+            r.setdefault(k, d[k])
+        return r
+    except Exception as e:  # noqa: BLE001
+        log("Editör denetimi yapılamadı, ilk senaryo kullanılıyor:", e)
+        return d

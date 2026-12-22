@@ -6,6 +6,7 @@ from pathlib import Path
 import edge_tts
 
 from .common import log, run
+from .tr_text import numbers_to_words
 
 
 async def _speak(text: str, voice: str, rate: str, dest: Path, pitch: str = "+0Hz"):
@@ -35,7 +36,8 @@ def synthesize(scenes: list, voice: str, rate: str, outdir: Path, pitch: str = "
             continue
         for attempt in range(3):
             try:
-                asyncio.run(_speak(sc.get("say") or sc["text"], voice, rate, dest, pitch))
+                asyncio.run(_speak(numbers_to_words(sc.get("say") or sc["text"]), voice, rate,
+                                   dest, pitch))
                 break
             except Exception as e:  # noqa: BLE001
                 log(f"TTS hatası ({attempt+1}/3):", e)

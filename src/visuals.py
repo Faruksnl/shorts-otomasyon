@@ -71,8 +71,9 @@ class Pexels:
 class Pixabay:
     """Pixabay ücretsiz stok video/fotoğraf (PIXABAY_API_KEY)."""
 
-    def __init__(self, media: str, rng: random.Random):
+    def __init__(self, media: str, rng: random.Random, required=()):
         self.key = env("PIXABAY_API_KEY")
+        self.required = {w.lower() for w in required}
         self.media = media
         self.rng = rng
         self.used = set()
@@ -87,11 +88,24 @@ class Pixabay:
         r.raise_for_status()
         return r.json().get("hits", [])
 
+    def _relevant(self, item: dict, query: str) -> bool:
+        """Klibin etiketleri hem aranan kelimelerden birini hem de (tanımlıysa) kanalın
+        zorunlu konu kelimelerinden birini içermeli. Alakasız klip kesinlikle kullanılmaz."""
+        tags = {t.strip().lower() for t in item.get("tags", "").split(",")}
+        words = set(" ".join(tags).split())
+        q_words = {w.lower() for w in query.split() if len(w) > 2}
+        if q_words and not (q_words & words):
+            return False
+        if self.required and not (self.required & words):
+            return False
+        return True
+
     def fetch(self, query: str, dest: Path):
         kinds = ["video", "photo"] if self.media == "video" else ["photo"]
         for kind in kinds:
             for q in (query, " ".join(query.split()[:2])):
-                items = [i for i in self._search(kind, q) if i["id"] not in self.used]
+                items = [i for i in self._search(kind, q)
+                         if i["id"] not in self.used and self._relevant(i, q)]
                 if kind == "video":
                     items = [i for i in items if 3 <= i.get("duration", 0) <= 60]
                     # dikey klip varsa sadece onlardan seç
@@ -180,7 +194,7 @@ def fetch_all(cfg: dict, scenes: list, outdir: Path, seed: int) -> list:
     def make(name):
         try:
             if name == "pixabay":
-                return Pixabay(media, rng)
+                return Pixabay(media, rng, vc.get("stock_required_tags", []))
             if name == "pexels":
                 return Pexels(media, rng)
             if name == "cloudflare":
