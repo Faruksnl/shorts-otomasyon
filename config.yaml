@@ -34,7 +34,7 @@ video:
   fps: 30
   scenes: 5                 # sahne sayısı (her sahne 1 cümle + 1 görsel)
   target_seconds: 25        # hedef konuşma süresi
-  max_seconds: 38           # videonun üst sınırı (quiz: hikâye+betimlemeler+düşünme+sayaç)
+  max_seconds: 50           # videonun üst sınırı (quiz: hikâye+betimlemeler+düşünme+sayaç)
   # Seçilen ses: Andrew (çok dilli, Türkçeyi doğal tonlamayla okuyor)
   # alternatifler: en-US-AvaMultilingualNeural, en-US-EmmaMultilingualNeural, tr-TR-AhmetNeural
   voice: "en-US-AndrewMultilingualNeural"

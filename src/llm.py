@@ -210,7 +210,7 @@ Dil: {ch['language']}
 Tarz: {ch['style']}
 Video konusu: {topic['title']} - {topic['pitch']}
 
-Video tam olarak şu akışta olacak (toplam en fazla {v.get('max_seconds', 30)} saniye, yaklaşık 80 kelime):
+Video tam olarak şu akışta olacak (toplam en fazla {v.get('max_seconds', 30)} saniye, yaklaşık 100 kelime):
 1) story: 2-3 KISA cümlelik merak uyandıran hikâye girişi. Hikâye TEK bir olay/rekor/kişi
    etrafında dönmeli, her cümle bir öncekinin devamı olmalı (kopuk, genel cümleler yok).
    Bağlamı kur, gerilimi artır, son cümle cevabı vermeden soruya bağlansın.
@@ -406,7 +406,7 @@ Kontrol listesi:
 3. SORU-CEVAP: Sorunun tek bir doğru cevabı olmalı ve answer_index o seçeneği göstermeli.
    Diğer seçenekler yanlış ama inandırıcı olmalı. intro betimlemeleri cevabı ele vermemeli.
 4. TÜRKÇE: Doğal, akıcı, konuşma diline uygun, kısa cümleler. Çeviri kokan ifade olmasın.
-   UZUNLUK: story toplam en fazla 40 kelime, question en fazla 15, her intro en fazla 7,
+   UZUNLUK: story toplam en fazla 55 kelime, question en fazla 15, her intro en fazla 7,
    fact en fazla 18 kelime. Metni UZATMA; gerekirse kısalt.
 5. CEVAP SIZDIRMA YASAK: story cümleleri, question ve question_screen doğru cevabın adını,
    soyadını, takma adını ya da cevabı doğrudan ele veren detayı (ör. "ilk kırmızı kartı X
