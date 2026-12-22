@@ -6,6 +6,7 @@ fikir -> Telegram onayı -> senaryo -> müzik + seslendirme + görseller -> mont
              python -m src.main --no-upload (her şey yapılır ama YouTube'a yüklenmez)
 """
 import argparse
+import os
 import html
 import random
 import shutil
@@ -16,6 +17,7 @@ from datetime import datetime, timezone
 
 from . import llm, montage, music, tts, visuals
 from .common import ROOT, WORK, load_config, log, media_duration, read_json, write_json
+from .common import run as run_ffmpeg
 from .telegram import Bot
 
 HISTORY = ROOT / "data" / "history.json"
@@ -166,6 +168,31 @@ def produce(cfg: dict, topic: dict, seed: int, meta=None):
     return meta, video, track, credit
 
 
+def send_for_manual_upload(bot: Bot, video, meta: dict):
+    """API denetimi bitene kadar: orijinal kalitede dosyayı ve kopyalanacak metinleri gönderir."""
+    size_mb = video.stat().st_size / 1e6
+    if size_mb > 48:  # Telegram bot sınırı 50 MB
+        smaller = video.with_name("final_tg.mp4")
+        run_ffmpeg(["ffmpeg", "-y", "-i", video, "-c:v", "libx264", "-crf", "24", "-preset",
+                    "veryfast", "-c:a", "copy", "-movflags", "+faststart", smaller])
+        video = smaller
+    with open(video, "rb") as f:
+        bot._req("sendDocument", http_timeout=300,
+                 files={"document": ("shorts.mp4", f, "video/mp4")},
+                 chat_id=bot.chat_id, parse_mode="HTML",
+                 caption="📥 <b>Yüklemeye hazır video</b> (orijinal kalite, sıkıştırılmamış). "
+                         "İndirip YouTube uygulamasından Shorts olarak yükle.")
+    tags = " ".join("#" + t.replace(" ", "") for t in meta.get("tags", [])[:5])
+    bot.send("📋 <b>Başlık</b> (dokunup kopyala):\n"
+             f"<code>{esc(meta['title'])}</code>\n\n"
+             "📋 <b>Açıklama</b>:\n"
+             f"<code>{esc(meta['description'])}\n\n{esc(tags)}</code>\n\n"
+             "YouTube uygulaması → ➕ → Video yükle → bu dosyayı seç → başlık ve açıklamayı "
+             "yapıştır → Kitle: <b>Hayır, çocuklara özel değil</b> → Görünürlük: Herkese açık → "
+             "Yükle. Gelişmiş ayarlarda <b>'Değiştirilmiş veya yapay içerik'</b> sorusuna "
+             "<b>Evet</b> de.")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-upload", action="store_true", help="YouTube'a yükleme yapma (test)")
@@ -228,19 +255,24 @@ def main():
             description += f"\n\n🎵 Müzik: {credit}"
         meta["description"] = description
 
+        mode = cfg["youtube"].get("mode", "manual")
+        if os.environ.get("UPLOAD_MODE") in ("manual", "api"):
+            mode = os.environ["UPLOAD_MODE"]
         if args.no_upload:
             bot.send("🧪 Test modu: video YouTube'a <b>yüklenmedi</b>.")
-        else:
+        elif mode == "api":
             from . import youtube
             bot.send("⬆️ YouTube'a yükleniyor…")
             vid = youtube.upload(cfg, video, meta)
-            bot.send(f"🎉 Yayında: https://youtube.com/shorts/{vid}\n\n"
-                     "Not: Google API denetimi tamamlanana kadar video <b>gizli</b> görünebilir. "
-                     "YouTube Studio uygulamasından görünürlüğü 'Herkese açık' yapabilirsin.")
+            bot.send(f"🎉 Yüklendi: https://youtube.com/shorts/{vid}")
+        else:
+            send_for_manual_upload(bot, video, meta)
         history["topics"].append(topic["title"])
         history.setdefault("log", []).append({
             "date": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
-            "title": meta["title"], "uploaded": not args.no_upload})
+            "title": meta["title"],
+            "uploaded": (not args.no_upload) and mode == "api",
+            "approved": not args.no_upload})
         write_json(HISTORY, history)
     except Exception as e:  # noqa: BLE001
         traceback.print_exc()

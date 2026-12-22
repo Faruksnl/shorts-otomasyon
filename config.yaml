@@ -73,6 +73,11 @@ approval:
   max_regenerations: 3       # "Yeniden üret" en fazla kaç kez yapılabilir
 
 youtube:
+  # "manual": Yayınla'ya basınca video orijinal kalitede Telegram'a dosya olarak gelir,
+  #           sen YouTube uygulamasından yüklersin (API denetimi onaylanana kadar bu kullanılır,
+  #           çünkü denetlenmemiş projeden yüklenen videolar kalıcı olarak 'gizli' kilitleniyor).
+  # "api":    Denetim onaylandıktan sonra: video YouTube'a otomatik yüklenir.
+  mode: "manual"
   # public / unlisted / private
   # Not: Google API denetimi tamamlanana kadar YouTube videoyu yine de private tutar.
   privacy: "public"
