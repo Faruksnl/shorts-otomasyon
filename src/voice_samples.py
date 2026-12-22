@@ -1,6 +1,7 @@
 """Farklı ücretsiz sesleri aynı metinle okutup Telegram'a örnek olarak gönderir.
 Çalıştırma: python -m src.voice_samples"""
 import asyncio
+import time
 from pathlib import Path
 
 from .common import WORK, log
@@ -30,10 +31,16 @@ def main():
              "Beğendiğinin numarasını Claude'a yazman yeterli.")
     for num, voice, rate, pitch, label in VOICES:
         dest = out / f"ses_{num}.mp3"
-        try:
-            asyncio.run(_speak(TEXT, voice, rate, dest, pitch))
-        except Exception as e:  # noqa: BLE001
-            log(f"{voice} başarısız:", e)
+        ok = False
+        for attempt in range(3):
+            try:
+                asyncio.run(_speak(TEXT, voice, rate, dest, pitch))
+                ok = True
+                break
+            except Exception as e:  # noqa: BLE001
+                log(f"{voice} başarısız ({attempt+1}/3):", e)
+                time.sleep(5 * (attempt + 1))
+        if not ok:
             bot.send(f"{num}) {label}: bu ses şu an çalışmadı, atlıyorum.")
             continue
         with open(dest, "rb") as f:

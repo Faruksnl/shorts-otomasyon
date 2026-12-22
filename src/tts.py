@@ -1,5 +1,6 @@
 """Microsoft Edge TTS ile ücretsiz Türkçe seslendirme."""
 import asyncio
+import time
 from pathlib import Path
 
 import edge_tts
@@ -35,5 +36,6 @@ def synthesize(scenes: list, voice: str, rate: str, outdir: Path, pitch: str = "
                 log(f"TTS hatası ({attempt+1}/3):", e)
                 if attempt == 2:
                     raise
+                time.sleep(5 * (attempt + 1))
         paths.append(dest)
     return paths
