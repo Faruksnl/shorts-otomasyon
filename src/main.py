@@ -88,14 +88,65 @@ def fit_duration(cfg: dict, scenes: list, outdir):
     return voices, scenes
 
 
+def write_script(cfg: dict, topic: dict) -> dict:
+    if cfg["channel"].get("format") == "quiz":
+        return llm.quiz_script(cfg, topic, music.available_moods())
+    return llm.script(cfg, topic, music.available_moods())
+
+
+def script_preview(meta: dict) -> str:
+    """Senaryoyu Telegram'da okunacak şekilde biçimlendirir."""
+    out = [f"📝 <b>Senaryo</b>\n<b>{esc(meta['title'])}</b>\n"]
+    for sc in meta["scenes"]:
+        kind = sc.get("kind")
+        if kind == "story":
+            out.append(f"📖 {esc(sc['text'])}")
+        elif kind == "question":
+            out.append(f"\n❓ <b>{esc(sc['text'])}</b>")
+        elif kind == "options":
+            out.append("🔢 " + esc(sc["text"]))
+        elif kind == "think":
+            out.append(f"🤔 <i>{esc(sc.get('banner', ''))}</i>  ⏱ 3-2-1")
+        elif kind == "answer":
+            out.append(f"\n✅ <b>{esc(sc['text'])}</b>")
+        elif kind == "fact":
+            out.append(f"💡 {esc(sc['text'])}")
+        elif kind != "countdown":
+            out.append(f"🎙 {esc(sc['text'])}")
+    return "\n".join(out)[:4000]
+
+
+def approve_script(bot: Bot, cfg: dict, topic: dict):
+    """Senaryoyu Telegram'a gönderir; onaylanırsa döner, iptal/süre dolarsa None."""
+    for attempt in range(cfg["approval"].get("max_script_rewrites", 4) + 1):
+        meta = write_script(cfg, topic)
+        if not cfg["approval"].get("script_approval", True):
+            return meta
+        msg = bot.send(script_preview(meta), buttons=[
+            [{"text": "✅ Onayla, videoyu hazırla", "callback_data": "ok"}],
+            [{"text": "📝 Yeniden yaz", "callback_data": "rewrite"},
+             {"text": "❌ İptal", "callback_data": "cancel"}],
+        ])
+        choice = bot.wait_choice(msg["message_id"], {"ok", "rewrite", "cancel"},
+                                 cfg["approval"].get("script_wait_minutes", 120))
+        if choice == "ok":
+            return meta
+        if choice is None:
+            bot.send("⌛ Senaryo onayı süresi doldu, bugün video hazırlamıyorum.")
+            return None
+        if choice == "cancel":
+            bot.send("🗑 İptal edildi.")
+            return None
+        bot.send("✍️ Senaryoyu yeniden yazıyorum…")
+    bot.send("Yeterince deneme yapıldı, bugün atlıyorum.")
+    return None
+
+
 def produce(cfg: dict, topic: dict, seed: int, meta=None):
     """Videoyu üretir. meta verilirse senaryo yeniden yazılmaz (sadece görseller yenilenir)."""
     rng = random.Random(seed)
     if meta is None:
-        if cfg["channel"].get("format") == "quiz":
-            meta = llm.quiz_script(cfg, topic, music.available_moods())
-        else:
-            meta = llm.script(cfg, topic, music.available_moods())
+        meta = write_script(cfg, topic)
     scenes = meta["scenes"]
     out = WORK / f"run_{seed}"
     if out.exists():
@@ -125,11 +176,14 @@ def main():
         topic = choose_topic(bot, cfg, history)
         if not topic:
             return
-        bot.send(f"🎬 <b>{esc(topic['title'])}</b> hazırlanıyor. "
-                 "Senaryo, seslendirme, görseller ve montaj birkaç dakika sürer…")
+        bot.send(f"✍️ <b>{esc(topic['title'])}</b> için senaryo yazılıyor ve denetleniyor…")
+        meta = approve_script(bot, cfg, topic)
+        if not meta:
+            return
+        bot.send("🎬 Senaryo onaylandı. Seslendirme, görseller ve montaj birkaç dakika sürer…")
 
         seed = int(time.time())
-        meta, video, track, credit = produce(cfg, topic, seed)
+        meta, video, track, credit = produce(cfg, topic, seed, meta=meta)
         regen = 0
         while True:
             dur = media_duration(video)
@@ -154,9 +208,13 @@ def main():
                 break
             regen += 1
             seed += 1
+            if choice == "script":
+                new_meta = approve_script(bot, cfg, topic)
+                if not new_meta:
+                    return
+                meta = new_meta
             bot.send("🔄 Yeniden hazırlıyorum…")
-            meta, video, track, credit = produce(
-                cfg, topic, seed, meta=meta if choice == "visuals" else None)
+            meta, video, track, credit = produce(cfg, topic, seed, meta=meta)
 
         description = meta["description"]
         if credit:

@@ -65,6 +65,8 @@ llm:
 
 approval:
   topic_wait_minutes: 180    # konu seçimi için bekleme süresi
+  script_approval: true      # video hazırlanmadan önce senaryoyu Telegram'da onayla
+  script_wait_minutes: 120   # senaryo onayı için bekleme süresi
   video_wait_minutes: 150    # montaj onayı için bekleme süresi
   max_regenerations: 3       # "Yeniden üret" en fazla kaç kez yapılabilir
 
