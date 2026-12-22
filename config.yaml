@@ -38,6 +38,8 @@ video:
   # Seçilen ses: Andrew (çok dilli, Türkçeyi doğal tonlamayla okuyor)
   # alternatifler: en-US-AvaMultilingualNeural, en-US-EmmaMultilingualNeural, tr-TR-AhmetNeural
   voice: "en-US-AndrewMultilingualNeural"
+  # Ana ses servisten gelmezse sırayla denenecek yedek sesler (tüm video tek sesle okunur)
+  voice_fallbacks: ["en-US-BrianMultilingualNeural", "en-US-AvaMultilingualNeural"]
   voice_rate: "+0%"            # konuşma hızı
   voice_pitch: "+0Hz"           # ses tonu (ör. "-4Hz" daha kalın)
   music_volume: 0.12           # arka plan müziği seviyesi (0-1)

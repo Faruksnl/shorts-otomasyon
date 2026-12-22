@@ -62,15 +62,16 @@ def fit_duration(cfg: dict, scenes: list, outdir):
     limit = v.get("max_seconds", 30) - 0.25 * len(scenes) - 0.9
     rate = _rate_pct(v.get("voice_rate", "+0%"))
     rate_cap = rate + int(v.get("max_speedup", 8))  # sesi en fazla bu kadar hızlandır
-    voices = tts.synthesize(scenes, v["voice"], f"{rate:+d}%", outdir,
-                            v.get("voice_pitch", "+0Hz"))
+    voice_list = [v["voice"]] + [x for x in v.get("voice_fallbacks", []) if x != v["voice"]]
+    voices, used = tts.synthesize_with_fallback(scenes, voice_list, f"{rate:+d}%", outdir,
+                                                v.get("voice_pitch", "+0Hz"))
     total = sum(media_duration(p) for p in voices)
     if total > limit:
         need = int((total / limit - 1) * 100) + 3
         rate = min(rate + need, rate_cap)
         log(f"Seslendirme {total:.1f} sn, hız {rate:+d}% yapılıyor")
-        voices = tts.synthesize(scenes, v["voice"], f"{rate:+d}%", outdir,
-                            v.get("voice_pitch", "+0Hz"))
+        voices = tts.synthesize(scenes, used, f"{rate:+d}%", outdir,
+                                v.get("voice_pitch", "+0Hz"))
     durs = [media_duration(p) for p in voices]
     while sum(durs) + 0.25 * len(durs) + 0.9 > v.get("max_seconds", 30):
         # sadece hikâye/anlatım sahneleri çıkarılabilir; soru, seçenek, sayaç ve cevap kalır
@@ -154,7 +155,8 @@ def produce(cfg: dict, topic: dict, seed: int, meta=None):
     track, credit = music.pick(meta.get("music_mood", ""), rng)
     voices = meta.get("_voices")
     if not voices:
-        voices, scenes = fit_duration(cfg, scenes, WORK / f"voice_{seed}")
+        voices, scenes, used = fit_duration(cfg, scenes, WORK / f"voice_{seed}")
+        meta["_voice_used"] = used
         meta["scenes"] = scenes
         meta["_voices"] = voices
     vis = visuals.fetch_all(cfg, scenes, out / "visuals", seed)
@@ -189,6 +191,9 @@ def main():
             dur = media_duration(video)
             caption = (f"<b>{esc(meta['title'])}</b>\n\n{esc(meta['description'])}\n\n"
                        f"🎵 {esc(track.stem) if track else 'müzik yok'} · ⏱ {dur:.0f} sn")
+            if meta.get("_voice_used") and meta["_voice_used"] != cfg["video"]["voice"]:
+                caption += (f"\n⚠️ Ana ses o an çalışmadı, yedek ses kullanıldı: "
+                            f"{esc(meta['_voice_used'].split('-')[2])}")
             buttons = [[{"text": "✅ Yayınla", "callback_data": "publish"}]]
             if regen < cfg["approval"]["max_regenerations"]:
                 buttons.append([{"text": "🖼 Görselleri yenile", "callback_data": "visuals"},

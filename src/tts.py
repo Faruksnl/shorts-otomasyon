@@ -1,5 +1,6 @@
 """Microsoft Edge TTS ile ücretsiz Türkçe seslendirme."""
 import asyncio
+import re
 import time
 from pathlib import Path
 
@@ -11,6 +12,33 @@ from .tr_text import numbers_to_words
 
 async def _speak(text: str, voice: str, rate: str, dest: Path, pitch: str = "+0Hz"):
     await edge_tts.Communicate(text, voice, rate=rate, pitch=pitch).save(str(dest))
+
+
+_REPL = {"\u2011": "-", "\u2010": "-", "\u2013": ", ", "\u2014": ", ", "\u2019": "'",
+         "\u2018": "'", "\u201c": '"', "\u201d": '"', "\u2026": "...", "\u00a0": " ",
+         "\u202f": " ", "\u200b": "", "«": '"', "»": '"'}
+
+
+def clean_for_tts(text: str) -> str:
+    """Seslendirme servisini bozabilen özel karakterleri sadeleştirir, emojileri atar."""
+    for k, v in _REPL.items():
+        text = text.replace(k, v)
+    text = "".join(ch for ch in text if ch.isalnum() or ch.isspace() or ch in ".,!?;:'\"-()%")
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def synthesize_with_fallback(scenes: list, voices: list, rate: str, outdir: Path,
+                             pitch: str = "+0Hz"):
+    """Önce ana sesi dener; servis o sesi vermezse tüm videoyu sıradaki sesle okutur
+    (bir videoda sesler karışmasın diye). (dosyalar, kullanılan_ses) döner."""
+    last = None
+    for v in voices:
+        try:
+            return synthesize(scenes, v, rate, outdir, pitch), v
+        except Exception as e:  # noqa: BLE001
+            log(f"{v} sesi kullanılamadı, sıradaki ses deneniyor:", e)
+            last = e
+    raise RuntimeError(f"Hiçbir ses çalışmadı: {last}")
 
 
 def countdown_beeps(dest: Path, seconds: int = 3):
@@ -34,15 +62,18 @@ def synthesize(scenes: list, voice: str, rate: str, outdir: Path, pitch: str = "
                  "-t", str(sc.get("seconds", 2)), dest])
             paths.append(dest)
             continue
-        for attempt in range(3):
+        text = clean_for_tts(numbers_to_words(sc.get("say") or sc["text"]))
+        delays = [5, 10, 20, 30]
+        for attempt in range(len(delays) + 1):
             try:
-                asyncio.run(_speak(numbers_to_words(sc.get("say") or sc["text"]), voice, rate,
-                                   dest, pitch))
+                asyncio.run(_speak(text, voice, rate, dest, pitch))
+                if not dest.exists() or dest.stat().st_size < 1000:
+                    raise RuntimeError("Boş ses dosyası döndü")
                 break
             except Exception as e:  # noqa: BLE001
-                log(f"TTS hatası ({attempt+1}/3):", e)
-                if attempt == 2:
+                log(f"TTS hatası [{voice}] ({attempt + 1}/{len(delays) + 1}):", e)
+                if attempt == len(delays):
                     raise
-                time.sleep(5 * (attempt + 1))
+                time.sleep(delays[attempt])
         paths.append(dest)
     return paths
