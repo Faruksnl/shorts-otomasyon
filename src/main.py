@@ -86,7 +86,9 @@ def fit_duration(cfg: dict, scenes: list, outdir):
         for sc in scenes:  # aynı görseli kullanan sahnelerin sırasını düzelt
             if sc.get("same_visual") is not None and sc["same_visual"] > i:
                 sc["same_visual"] -= 1
-    return voices, scenes
+    if used != v["voice"]:
+        log(f"UYARI: ana ses çalışmadı, {used} kullanıldı")
+    return voices, scenes, used
 
 
 def write_script(cfg: dict, topic: dict) -> dict:
