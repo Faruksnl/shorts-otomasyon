@@ -195,6 +195,8 @@ def fetch_all(cfg: dict, scenes: list, outdir: Path, seed: int) -> list:
     sources = [s for s in (make(vc["provider"]),
                            make(vc["fallback"]) if vc.get("fallback") else None) if s]
 
+    # Bu sahne türlerinde önce hareketli stok klip denenir (ör. hikâye sahneleri)
+    stock_first = set(vc.get("stock_first_kinds", []))
     results = []
     for i, sc in enumerate(scenes):
         dest = outdir / f"scene_{i:02d}"
@@ -203,7 +205,10 @@ def fetch_all(cfg: dict, scenes: list, outdir: Path, seed: int) -> list:
             log(f"Sahne {i+1}: önceki görsel kullanılıyor")
             continue
         item = None
-        for src in sources:
+        order = sources
+        if stock_first and sc.get("kind") in stock_first:
+            order = sorted(sources, key=lambda x: not isinstance(x, (Pixabay, Pexels)))
+        for src in order:
             for attempt in range(2):
                 try:
                     item = src.fetch(_query(src, sc, attempt), dest)

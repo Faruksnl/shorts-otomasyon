@@ -155,6 +155,20 @@ def _chunks(text: str, max_words: int = 6) -> list:
     return [" ".join(words[i:i + size]) for i in range(0, len(words), size)]
 
 
+def _motion(i: int, frames: int):
+    """Her sahnede farklı kamera hareketi: yakınlaş, uzaklaş, sağa/sola/yukarı kaydır."""
+    p = f"(on/{frames})"
+    cx, cy = "iw/2-(iw/zoom/2)", "ih/2-(ih/zoom/2)"
+    moves = [
+        (f"1+0.22*{p}", cx, cy),                                   # yakınlaş
+        (f"1.22-0.22*{p}", cx, cy),                                # uzaklaş
+        ("1.2", f"(iw-iw/zoom)*{p}", cy),                          # sola kaydır
+        ("1.2", f"(iw-iw/zoom)*(1-{p})", cy),                      # sağa kaydır
+        (f"1.12+0.08*{p}", cx, f"(ih-ih/zoom)*(1-{p})"),           # yukarı kaydır
+    ]
+    return moves[i % len(moves)]
+
+
 def _scene(i, sc, kind, visual, voice, dur, w, h, fps, subtitles, outdir: Path) -> Path:
     out = outdir / f"clip_{i:02d}.mp4"
     frames = int(dur * fps) + 1
@@ -167,11 +181,14 @@ def _scene(i, sc, kind, visual, voice, dur, w, h, fps, subtitles, outdir: Path) 
     else:
         img = _prepare_image(visual, outdir / f"prep_{i:02d}.jpg", w, h)
         inputs += ["-loop", "1", "-i", img]
-        zoom_in = i % 2 == 0
-        z = "min(1+0.0009*on,1.25)" if zoom_in else "max(1.25-0.0009*on,1)"
-        filters.append(f"[0:v]zoompan=z='{z}':d={frames}:x='iw/2-(iw/zoom/2)':"
-                       f"y='ih/2-(ih/zoom/2)':s={w}x{h}:fps={fps},setsar=1,"
-                       f"trim=duration={dur:.3f}[bg]")
+        z, x, y = _motion(i, frames)
+        filters.append(f"[0:v]zoompan=z='{z}':d={frames}:x='{x}':y='{y}':"
+                       f"s={w}x{h}:fps={fps},setsar=1,trim=duration={dur:.3f}[bg]")
+    # sahne girişi: kısa geçiş, cevapta beyaz parlama
+    if sc.get("kind") == "answer":
+        filters[-1] = filters[-1].replace("[bg]", ",fade=t=in:st=0:d=0.35:color=white[bg]")
+    elif i > 0 and sc.get("same_visual") is None:
+        filters[-1] = filters[-1].replace("[bg]", ",fade=t=in:st=0:d=0.18[bg]")
     inputs += ["-i", voice]
     last = "bg"
     for j, (png, t0, t1) in enumerate(_overlays(sc, media_duration(voice), dur, w, h, i,

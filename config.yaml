@@ -45,6 +45,8 @@ visuals:
   provider: "cloudflare"
   # Ana kaynak başarısız olursa kullanılacak yedek
   fallback: "pixabay"
+  # Bu sahnelerde önce hareketli stok futbol klipleri (Pixabay) denenir, bulunamazsa AI görsel
+  stock_first_kinds: ["story"]
   # pixabay/pexels için: "video" (hareketli stok klipler) veya "photo"
   stock_media: "video"
 
