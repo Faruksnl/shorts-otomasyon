@@ -28,6 +28,11 @@ def synthesize(scenes: list, voice: str, rate: str, outdir: Path, pitch: str = "
             countdown_beeps(dest)
             paths.append(dest)
             continue
+        if sc.get("kind") == "think":
+            run(["ffmpeg", "-y", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo",
+                 "-t", str(sc.get("seconds", 2)), dest])
+            paths.append(dest)
+            continue
         for attempt in range(3):
             try:
                 asyncio.run(_speak(sc.get("say") or sc["text"], voice, rate, dest, pitch))

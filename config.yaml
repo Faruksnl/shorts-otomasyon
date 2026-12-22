@@ -14,6 +14,8 @@ channel:
   # "quiz": hikâye -> soru -> seçenekler -> 3-2-1 -> cevap -> bilgi (sahneleri kod kurar)
   # "anlatim": serbest anlatım (aşağıdaki structure metnine göre)
   format: "quiz"
+  # Seçeneklerden sonra, 3-2-1'den önce ekranda 2 saniye görünen yazı
+  think_text: "Düşünmek için 2 saniyen var!"
   # Video formatı / sahne yapısı (fikir üretiminde ve anlatım formatında kullanılır)
   structure: >-
     Hikâyeli quiz: önce merak uyandıran kısa bir hikâye (ör. "Dünya Kupası herkesin dört yılda
@@ -32,9 +34,11 @@ video:
   fps: 30
   scenes: 5                 # sahne sayısı (her sahne 1 cümle + 1 görsel)
   target_seconds: 25        # hedef konuşma süresi
-  max_seconds: 30           # videonun kesin üst sınırı
-  voice: "tr-TR-AhmetNeural"   # alternatif: tr-TR-EmelNeural (kadın sesi)
-  voice_rate: "+10%"            # konuşma hızı
+  max_seconds: 38           # videonun üst sınırı (quiz: hikâye+betimlemeler+düşünme+sayaç)
+  # Seçilen ses: Andrew (çok dilli, Türkçeyi doğal tonlamayla okuyor)
+  # alternatifler: en-US-AvaMultilingualNeural, en-US-EmmaMultilingualNeural, tr-TR-AhmetNeural
+  voice: "en-US-AndrewMultilingualNeural"
+  voice_rate: "+0%"            # konuşma hızı
   voice_pitch: "+0Hz"           # ses tonu (ör. "-4Hz" daha kalın)
   music_volume: 0.12           # arka plan müziği seviyesi (0-1)
   subtitles: true

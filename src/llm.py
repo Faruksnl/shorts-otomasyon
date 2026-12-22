@@ -210,14 +210,19 @@ Dil: {ch['language']}
 Tarz: {ch['style']}
 Video konusu: {topic['title']} - {topic['pitch']}
 
-Video tam olarak şu akışta olacak (toplam en fazla {v.get('max_seconds', 30)} saniye, yaklaşık 70 kelime):
+Video tam olarak şu akışta olacak (toplam en fazla {v.get('max_seconds', 30)} saniye, yaklaşık 80 kelime):
 1) story: 2-3 KISA cümlelik merak uyandıran hikâye girişi. Bağlamı kur, gerilimi artır,
    son cümle cevabı vermeden soruya bağlansın. Örnek: "Dünya Kupası, herkesin dört yılda bir
    heyecanla beklediği turnuva." / "Tarihe geçen isimleri biliyor musun?" /
    "Bu isimlerden biri öyle bir şey yaptı ki, rekoru hâlâ kırılamadı."
 2) question: hikâyeye bağlı tek, net soru (şıklara "A/B/C" diye atıf yapma) (seslendirme). question_screen: ekranda yazacak kısa
    hâli (en fazla 55 karakter).
-3) options: 3 kısa seçenek (her biri en fazla 22 karakter). Biri kesin doğru, diğerleri inandırıcı.
+3) options: 3 seçenek. Her biri için:
+   - name: ekranda yazacak kısa isim (en fazla 22 karakter), ör. "Mauro Icardi"
+   - intro: seslendirmede ismin ÖNÜNDE okunacak kısa, renkli betimleme (3-7 kelime), ör.
+     "özel hayatıyla gündeme gelen", "Karpatların Maradonası", "bin gol rekorunu kıran efsane".
+     Betimleme cevabı ele vermemeli, ama izleyiciyi gülümsetmeli/merakta bırakmalı.
+   Biri kesin doğru, diğerleri inandırıcı olsun.
 4) (sayaç kod tarafından eklenir)
 5) answer_index: doğru seçeneğin sırası (0, 1 veya 2).
 6) fact: cevapla ilgili 1 kısa ilginç bilgi + "Bildin mi? Yorumlara yaz!" (en fazla 18 kelime).
@@ -246,7 +251,7 @@ Sadece şu JSON'u döndür:
   "story": [{{"text": "...", "prompt": "...", "search": "..."}}],
   "question": "...", "question_screen": "...",
   "question_visual": {{"prompt": "...", "search": "..."}},
-  "options": ["...", "...", "..."],
+  "options": [{{"name": "...", "intro": "..."}}, {{"name": "...", "intro": "..."}}, {{"name": "...", "intro": "..."}}],
   "answer_index": 0,
   "fact": "...",
   "fact_visual": {{"prompt": "...", "search": "..."}},
@@ -254,7 +259,9 @@ Sadece şu JSON'u döndür:
     d = _json(_call(prompt, cfg["llm"], temperature=0.8))
     nums = ["1", "2", "3"]
     spoken = ["Bir", "İki", "Üç"]
-    opts = [str(o).strip() for o in d["options"]][:3]
+    raw = d["options"][:3]
+    opts = [(o.get("name") if isinstance(o, dict) else str(o)).strip() for o in raw]
+    intros = [(o.get("intro") or "").strip() if isinstance(o, dict) else "" for o in raw]
     ai = int(d.get("answer_index", 0))
     ai = ai if 0 <= ai < len(opts) else 0
     qv, fv = d.get("question_visual", {}), d.get("fact_visual", {})
@@ -265,9 +272,13 @@ Sadece şu JSON'u döndür:
                        screen=d.get("question_screen") or d["question"],
                        prompt=qv.get("prompt"), search=qv.get("search")))
     scenes.append(dict(kind="options",
-                       text=" ".join(f"{spoken[i]}: {o}." for i, o in enumerate(opts)),
+                       text=" ".join(f"{spoken[i]}: {intros[i]} {o}.".replace("  ", " ")
+                                     for i, o in enumerate(opts)),
                        options=[f"{nums[i]}) {o}" for i, o in enumerate(opts)],
                        screen=d.get("question_screen") or d["question"], same_visual=qi))
+    scenes.append(dict(kind="think", text="", options=scenes[-1]["options"],
+                       screen=scenes[-1]["screen"], same_visual=qi,
+                       banner=ch.get("think_text", "Düşünmek için 2 saniyen var!")))
     scenes.append(dict(kind="countdown", text="", options=scenes[-1]["options"],
                        screen=scenes[-1]["screen"], same_visual=qi))
     scenes.append(dict(kind="answer", text=f"Doğru cevap {spoken[ai].lower()}: {opts[ai]}!",

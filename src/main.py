@@ -61,12 +61,13 @@ def fit_duration(cfg: dict, scenes: list, outdir):
     v = cfg["video"]
     limit = v.get("max_seconds", 30) - 0.25 * len(scenes) - 0.9
     rate = _rate_pct(v.get("voice_rate", "+0%"))
+    rate_cap = rate + int(v.get("max_speedup", 8))  # sesi en fazla bu kadar hızlandır
     voices = tts.synthesize(scenes, v["voice"], f"{rate:+d}%", outdir,
                             v.get("voice_pitch", "+0Hz"))
     total = sum(media_duration(p) for p in voices)
     if total > limit:
         need = int((total / limit - 1) * 100) + 3
-        rate = min(rate + need, 30)
+        rate = min(rate + need, rate_cap)
         log(f"Seslendirme {total:.1f} sn, hız {rate:+d}% yapılıyor")
         voices = tts.synthesize(scenes, v["voice"], f"{rate:+d}%", outdir,
                             v.get("voice_pitch", "+0Hz"))

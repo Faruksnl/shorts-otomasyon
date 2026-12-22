@@ -77,7 +77,7 @@ def _wrap(d, text, font, max_w):
 
 
 def _card_png(dest: Path, w: int, h: int, header: str = "", question: str = "",
-              rows=(), highlight: int = -1, number: str = "") -> Path:
+              rows=(), highlight: int = -1, number: str = "", banner: str = "") -> Path:
     """Quiz kartı: başlık, soru metni, seçenek satırları ve isteğe bağlı büyük sayaç."""
     img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
@@ -110,6 +110,15 @@ def _card_png(dest: Path, w: int, h: int, header: str = "", question: str = "",
         d.text((x0 + 2 * pad, y + (row_h - font.size) / 2 - 6), row, font=font,
                fill=(255, 255, 255) if hl else (20, 24, 40))
         y += row_h + gap
+    if banner:
+        f_b = _font(76)
+        lines = _wrap(d, banner, f_b, w - 140)
+        by = int(h * 0.13)
+        for line in lines:
+            tw = d.textlength(line, font=f_b)
+            d.text(((w - tw) / 2, by), line, font=f_b, fill=(255, 205, 0),
+                   stroke_width=8, stroke_fill=(0, 0, 0))
+            by += 96
     if number:
         f_num = _font(420)
         tw = d.textlength(number, font=f_num)
@@ -128,6 +137,9 @@ def _overlays(sc: dict, voice_dur: float, dur: float, w: int, h: int, i: int,
         return [(_card_png(p("q"), w, h, "SORU", sc.get("screen", sc["text"])), 0, dur)]
     if kind == "options":
         return [(_card_png(p("o"), w, h, "", sc.get("screen", ""), sc["options"]), 0, dur)]
+    if kind == "think":
+        return [(_card_png(p("t"), w, h, "", sc.get("screen", ""), sc.get("options", []),
+                           banner=sc.get("banner", "")), 0, dur)]
     if kind == "countdown":
         step = min(1.0, dur / 3)
         return [(_card_png(p(f"c{n}"), w, h, "", sc.get("screen", ""), sc.get("options", []),
@@ -210,7 +222,7 @@ def build(cfg: dict, scenes: list, visuals: list, voices: list, music, outdir: P
     outdir.mkdir(parents=True, exist_ok=True)
     clips = []
     for i, (sc, (kind, path), voice) in enumerate(zip(scenes, visuals, voices)):
-        pause = 0.9 if i == len(scenes) - 1 else (0.0 if sc.get("kind") == "countdown" else 0.25)
+        pause = 0.9 if i == len(scenes) - 1 else (0.0 if sc.get("kind") in ("countdown", "think") else 0.25)
         dur = media_duration(voice) + pause
         log(f"Montaj: sahne {i+1}/{len(scenes)} ({dur:.1f} sn)")
         clips.append(_scene(i, sc, kind, path, voice, dur, w, h, fps,
