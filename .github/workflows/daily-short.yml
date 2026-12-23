@@ -2,9 +2,12 @@ name: Günlük Shorts
 
 on:
   schedule:
-    # 05:52 UTC = 08:52 İstanbul. GitHub zamanlanmış görevleri tam saat başlarında yoğunluktan
-    # geciktirebiliyor; birkaç dakika erken başlatınca mesaj ~09:00 civarında gelir.
-    - cron: "52 5 * * *"
+    # GitHub yoğun saatlerde zamanlanmış görevleri geciktirebiliyor, hatta hiç başlatmayabiliyor.
+    # Bu yüzden birden fazla saat var: o gün ilk başlayan çalışır, sonrakiler kendini iptal eder.
+    - cron: "52 5 * * *"   # 08:52 İstanbul
+    - cron: "17 6 * * *"   # 09:17 yedek
+    - cron: "43 6 * * *"   # 09:43 yedek
+    - cron: "11 7 * * *"   # 10:11 yedek
   workflow_dispatch:
     inputs:
       no_upload:
@@ -19,16 +22,38 @@ on:
 
 permissions:
   contents: write
-
-concurrency:
-  group: daily-short
-  # Yeni çalıştırma başlatılırsa, onay bekleyen eski çalıştırma iptal edilir
-  cancel-in-progress: true
+  actions: write
 
 jobs:
+  gate:
+    # Zamanlanmış çalıştırmalarda: bugün (İstanbul saatiyle) daha önce bir çalıştırma
+    # başladıysa bu çalıştırma kendini iptal eder. Elle başlatılanlar her zaman çalışır.
+    runs-on: ubuntu-latest
+    steps:
+      - name: Bugün zaten çalıştı mı?
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SINCE=$(date -u -d "$(TZ=Europe/Istanbul date +%Y-%m-%d) 00:00 +0300" +%Y-%m-%dT%H:%M:%SZ)
+          N=$(gh api "repos/${{ github.repository }}/actions/workflows/daily-short.yml/runs?created=%3E%3D${SINCE}&per_page=50" \
+               --jq '[.workflow_runs[] | select(.id < ${{ github.run_id }}) | select(.conclusion != "cancelled" and .conclusion != "skipped")] | length')
+          echo "Bugün daha önce başlayan çalıştırma: $N"
+          if [ "$N" -gt 0 ]; then
+            echo "Bugünün videosu zaten başlatılmış, bu yedek çalıştırma iptal ediliyor."
+            gh run cancel ${{ github.run_id }} -R ${{ github.repository }}
+            sleep 60
+            exit 1
+          fi
+
   short:
+    needs: gate
     runs-on: ubuntu-latest
     timeout-minutes: 350
+    concurrency:
+      group: daily-short
+      # Yeni çalıştırma başlatılırsa, onay bekleyen eski çalıştırma iptal edilir
+      cancel-in-progress: true
     steps:
       - uses: actions/checkout@v4
 
