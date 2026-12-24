@@ -1,7 +1,8 @@
 {
   "topics": [
     "3 saniyede Dünya Kupası gol rekorunu kim kırdı?",
-    "1999 Şampiyonlar Ligi Finalindeki Son Dakika Şokları"
+    "1999 Şampiyonlar Ligi Finalindeki Son Dakika Şokları",
+    "1998 Doğumlu Alexis Mac Allister'in İlk Süper Lig Maçı"
   ],
   "log": [
     {
@@ -14,6 +15,29 @@
       "title": "1999 Şampiyonlar Ligi Finalinde Son Dakika Şokunu Kim Yaratmıştı? #Shorts",
       "uploaded": true,
       "approved": true
+    },
+    {
+      "date": "2026-12-24",
+      "title": "Alexis Mac Allister'ın İlk Süper Lig Maçı Hangi Takıma Karşıydı? #Shorts",
+      "uploaded": true,
+      "approved": true
+    }
+  ],
+  "offered": [
+    {
+      "date": "2026-12-24",
+      "title": "Trabzonspor Kadınlar 1-0 Karademir: Son Dakika Golü Kimden?",
+      "people": [
+        "Trabzonspor Kadın Futbol Takımı",
+        "Karademir Grup Kayseri FK"
+      ]
+    },
+    {
+      "date": "2026-12-24",
+      "title": "1998 Doğumlu Alexis Mac Allister'in İlk Süper Lig Maçı",
+      "people": [
+        "Alexis Mac Allister"
+      ]
     }
   ]
 }
