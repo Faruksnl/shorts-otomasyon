@@ -16,6 +16,10 @@ channel:
   format: "quiz"
   # Seçeneklerden sonra 2 sn bekleme + 3-2-1 sayacı = toplam 5 sn düşünme süresi
   think_text: "Düşünmek için 5 saniyen var!"
+  # Bu isimler konu, hikâye, soru, seçenek, başlık ve açıklamada KESİNLİKLE geçmez.
+  # Kod Türkçe harf farklarını (Şükür/Sukur) ve ekleri (Şükür'ün) de yakalar; geçerse senaryo yeniden yazılır.
+  banned_names: ["Hakan Şükür", "Arif Erdem"]
+  # Ayrıca son 14 günün konularındaki kişiler otomatik olarak yeni fikirlerde kullanılmaz.
   # Video formatı / sahne yapısı (fikir üretiminde ve anlatım formatında kullanılır)
   structure: >-
     Hikâyeli quiz: önce merak uyandıran kısa bir hikâye (ör. "Dünya Kupası herkesin dört yılda

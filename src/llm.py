@@ -138,27 +138,90 @@ def _json(text: str):
     return json.loads(text)
 
 
-def topic_options(cfg: dict, history: list) -> list:
+_TR = str.maketrans("şŞüÜıİğĞçÇöÖâÂîÎûÛ", "ssuuiiggccooaaiiuu")
+
+
+def _norm(t: str) -> str:
+    """Türkçe harfleri sadeleştirir, büyük/küçük harf ve noktalamayı yok sayar."""
+    t = (t or "").translate(_TR).lower()
+    return re.sub(r"[^a-z0-9]+", " ", t).strip()
+
+
+def banned_hits(cfg: dict, text: str) -> list:
+    """Kanalda kesinlikle geçmemesi gereken isimlerden metinde geçenleri döndürür.
+    Tam ad veya soyadı (ör. 'Şükür', 'Sukur') yazılışından bağımsız yakalanır."""
+    norm = _norm(text)
+    hits = []
+    for name in cfg["channel"].get("banned_names") or []:
+        full = _norm(name)
+        parts = [full] + [w for w in full.split()[1:] if len(w) > 3]  # tam ad + soyadı
+        if any(re.search(rf"(?<![a-z0-9]){re.escape(p)}(?![a-z0-9])", norm) for p in parts):
+            hits.append(name)
+    return hits
+
+
+def _all_text(d) -> str:
+    if isinstance(d, dict):
+        return " ".join(_all_text(v) for k, v in d.items() if k not in ("prompt", "search"))
+    if isinstance(d, list):
+        return " ".join(_all_text(v) for v in d)
+    return str(d) if isinstance(d, str) else ""
+
+
+
+def topic_options(cfg: dict, history: list, avoid_people: list | None = None,
+                  news: list | None = None, today_events: list | None = None) -> list:
+    """2 fikir: biri son günlerin futbol gündeminden, biri "tarihte bugün"/az bilinen bir
+    hikâyeden. Gerçek kaynak metni fikre 'source' olarak eklenir; senaryo ve editör bunu kullanır."""
     ch = cfg["channel"]
-    recent = "\n".join(f"- {t}" for t in history[-60:]) or "(henüz yok)"
+    recent = "\n".join(f"- {t}" for t in history[-80:]) or "(henüz yok)"
+    banned = list(dict.fromkeys((ch.get("banned_names") or []) + (avoid_people or [])))
+    news_txt = "\n".join(f"[H{i}] {t}" for i, t in enumerate(news or [], 1)) or "(alınamadı)"
+    day_txt = "\n".join(f"[T{i}] {t}" for i, t in enumerate(today_events or [], 1)) or "(alınamadı)"
     prompt = f"""Sen viral YouTube Shorts içerik stratejistisin.
 Kanal konusu: {ch['niche']}
 Dil: {ch['language']}
 Hedef kitle: {ch['audience']}
 Video formatı: {ch.get('structure') or DEFAULT_STRUCTURE}
 
-Bugün için birbirinden farklı 2 Shorts video fikri öner. Her fikir 30-50 saniyede
-anlatılabilecek, tek bir net bilgi/hikâye içermeli ve doğruluğu kontrol edilebilir olmalı.
-Daha önce işlenen konuları TEKRARLAMA:
+Bugün için 2 FARKLI quiz video fikri öner:
+1) GÜNCEL: Aşağıdaki son günlerin gerçek futbol haberlerinden birine dayansın (Türk veya dünya
+   futbolu). Haberdeki somut olayı (gol, rekor, transfer, maç, ilginç an) bir quiz hikâyesine çevir.
+   Haberde yazmayan bilgi uydurma.
+2) ÖZGÜN: "Tarihte bugün" listesinden bir olaya dayansın; liste boşsa veya uygun değilse
+   pek bilinmeyen, şaşırtıcı ama doğrulanabilir bir futbol hikâyesi seç (farklı ülkeler,
+   kadın futbolu, alt ligler, kurallar, taktik, stadyumlar, sıra dışı rekorlar...).
+
+Klişe ve çok işlenmiş hikâyelerden KAÇIN. Şu isimleri/olayları ana konu YAPMA (seçeneklerde
+de kullanma): {", ".join(banned) or "-"}
+Daha önce önerilen/işlenen konuları TEKRARLAMA:
 {recent}
+
+SON GÜNLERİN FUTBOL HABERLERİ:
+{news_txt}
+
+TARİHTE BUGÜN (futbol):
+{day_txt}
 
 Sadece şu JSON'u döndür:
 {{"options": [
-  {{"title": "kısa çarpıcı başlık (en fazla 70 karakter)", "pitch": "1 cümlelik özet"}},
-  {{"title": "...", "pitch": "..."}}
+  {{"title": "kısa çarpıcı başlık (en fazla 70 karakter)", "pitch": "1 cümlelik özet",
+    "source_ids": ["H3"], "people": ["konudaki ana kişi/takım adları"]}},
+  {{"title": "...", "pitch": "...", "source_ids": ["T2"], "people": ["..."]}}
 ]}}"""
-    data = _json(_call(prompt, cfg["llm"]))
-    return data["options"][:2]
+    data = _json(_call(prompt, cfg["llm"], temperature=0.9))
+    pool = {f"H{i}": t for i, t in enumerate(news or [], 1)}
+    pool.update({f"T{i}": t for i, t in enumerate(today_events or [], 1)})
+    opts = []
+    for o in data["options"][:2]:
+        src = [pool[k] for k in o.get("source_ids", []) if k in pool]
+        o["source"] = "\n".join(src)
+        o["people"] = [p for p in o.get("people", []) if isinstance(p, str)]
+        if banned_hits(cfg, _all_text(o) + " " + o["source"]):
+            log("Yasaklı isim geçen fikir elendi:", o.get("title"))
+            continue
+        opts.append(o)
+    return opts
 
 
 def script(cfg: dict, topic: dict, moods: list) -> dict:
@@ -209,6 +272,9 @@ Kanal konusu: {ch['niche']}
 Dil: {ch['language']}
 Tarz: {ch['style']}
 Video konusu: {topic['title']} - {topic['pitch']}
+{('KAYNAK (konunun dayandığı gerçek haber/olay, bilgileri buna göre yaz, uydurma):' + chr(10) + topic['source']) if topic.get('source') else ''}
+YASAK İSİMLER: {", ".join(ch.get("banned_names") or []) or "-"}. Bu isimler hikâyede, soruda,
+seçeneklerde, açıklamada, başlıkta, HİÇBİR YERDE geçmeyecek.
 
 Video tam olarak şu akışta olacak (toplam en fazla {v.get('max_seconds', 30)} saniye, yaklaşık 100 kelime):
 1) story: 2-3 KISA cümlelik merak uyandıran hikâye girişi. Hikâye TEK bir olay/rekor/kişi
@@ -268,7 +334,7 @@ Sadece şu JSON'u döndür:
         cand = _json(_call(prompt + extra, cfg["llm"], temperature=0.8))
         if cfg["llm"].get("review", True):
             cand = review_quiz(cfg, topic, cand)
-        problems = quiz_problems(cand)
+        problems = quiz_problems(cand, cfg)
         if not problems:
             d = cand
             break
@@ -330,7 +396,7 @@ def _opt_name(o) -> str:
     return (o.get("name") if isinstance(o, dict) else str(o)).strip()
 
 
-def quiz_problems(d: dict) -> list:
+def quiz_problems(d: dict, cfg: dict | None = None) -> list:
     """Kodla yapılan kesin kontroller: cevap hikâyede/soruda geçiyor mu, yapı doğru mu,
     editör bilgiden emin mi."""
     probs = []
@@ -348,6 +414,11 @@ def quiz_problems(d: dict) -> list:
         if re.search(rf"(?<!\w){re.escape(part.lower())}", low):
             probs.append(f"Cevap ('{answer}') hikâyede veya soruda geçiyor, cevap ele veriliyor.")
             break
+    if cfg:
+        hits = banned_hits(cfg, _all_text(d))
+        if hits:
+            probs.append("Yasaklı isim geçiyor: " + ", ".join(hits)
+                         + ". Bu isimleri hiçbir yerde kullanma, gerekirse konuyu/seçenekleri değiştir.")
     names = [_opt_name(o).lower() for o in d["options"][:3]]
     if len(set(names)) < 3:
         probs.append("Seçenekler birbirinin aynısı.")
@@ -419,6 +490,7 @@ Kontrol listesi:
 Kaynak bilgiler (Wikipedia özetleri, doğruluk kontrolü için kullan; senaryo bunlarla
 çelişiyorsa senaryoyu kaynağa göre düzelt):
 {evidence or "(kaynak bulunamadı, sadece kesin bildiğin bilgilere güven)"}
+{('Konunun dayandığı haber/olay metni:' + chr(10) + topic['source']) if topic.get('source') else ''}
 
 Senaryo:
 {json.dumps(d, ensure_ascii=False)}

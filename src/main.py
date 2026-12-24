@@ -15,7 +15,7 @@ import time
 import traceback
 from datetime import datetime, timezone
 
-from . import llm, montage, music, tts, visuals
+from . import llm, montage, music, sources, tts, visuals
 from .common import ROOT, WORK, load_config, log, media_duration, read_json, write_json
 from .common import run as run_ffmpeg
 from .telegram import Bot
@@ -28,8 +28,22 @@ def esc(s: str) -> str:
 
 
 def choose_topic(bot: Bot, cfg: dict, history: dict):
+    import datetime as _dt
+    news, today = sources.news(), sources.on_this_day(_dt.date.today())
+    cutoff = (_dt.date.today() - _dt.timedelta(days=14)).isoformat()
+    recent_people = [p for e in history.get("offered", []) if e.get("date", "") >= cutoff
+                     for p in e.get("people", [])]
     for _ in range(4):
-        opts = llm.topic_options(cfg, history["topics"])
+        past = history["topics"] + [e["title"] for e in history.get("offered", [])]
+        opts = llm.topic_options(cfg, past, recent_people, news, today)
+        if len(opts) < 2:
+            continue
+        for o in opts:
+            history.setdefault("offered", []).append(
+                {"date": _dt.date.today().isoformat(), "title": o["title"], "people": o["people"]})
+            recent_people += o["people"]
+        history["offered"] = history["offered"][-200:]
+        write_json(HISTORY, history)
         text = "🌅 <b>Günaydın! Bugünün Shorts fikirleri:</b>\n\n"
         for label, o in zip("AB", opts):
             text += f"<b>{label})</b> {esc(o['title'])}\n<i>{esc(o['pitch'])}</i>\n\n"
