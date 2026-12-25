@@ -4,7 +4,8 @@
     "1999 Şampiyonlar Ligi Finalindeki Son Dakika Şokları",
     "1998 Doğumlu Alexis Mac Allister'in İlk Süper Lig Maçı",
     "Emiliano Buendía’nın 2021 Transfer Şoku",
-    "Richarlison'ın Süper Lig Macerası: Yeni Transfer Hangi Takım?"
+    "Richarlison'ın Süper Lig Macerası: Yeni Transfer Hangi Takım?",
+    "Inter'den Hakan Çalhanoğlu'nun Transferi: Türkiye'ye Dönüş Müjdesi"
   ],
   "log": [
     {
@@ -33,6 +34,12 @@
     {
       "date": "2026-12-25",
       "title": "Richarlison Türkiye'ye geldi! Hangi Süper Lig devine transfer oldu? #Shorts",
+      "uploaded": true,
+      "approved": true
+    },
+    {
+      "date": "2026-12-25",
+      "title": "Inter'den genç yıldızın Türkiye'ye dönüşü mü? #Shorts",
       "uploaded": true,
       "approved": true
     }
@@ -97,6 +104,24 @@
       "title": "Doğum Günü Sürprizi: Joãozinho'nun İlk Profesyonel Adresi Neresi?",
       "people": [
         "Joãozinho"
+      ]
+    },
+    {
+      "date": "2026-12-25",
+      "title": "Inter'den Hakan Çalhanoğlu'nun Transferi: Türkiye'ye Dönüş Müjdesi",
+      "people": [
+        "Hakan Çalhanoğlu",
+        "Inter Milan",
+        "Türkiye"
+      ]
+    },
+    {
+      "date": "2026-12-25",
+      "title": "90+3'te Ajax'ın Unutulmaz Golü: 1995 Ligde Juventus'a Şok",
+      "people": [
+        "Ajax",
+        "Juventus",
+        "Patrick Kluivert"
       ]
     }
   ]
