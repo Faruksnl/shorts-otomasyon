@@ -100,11 +100,25 @@ jobs:
         run: |
           git config user.name "shorts-bot"
           git config user.email "shorts-bot@users.noreply.github.com"
-          git add data/history.json
-          git diff --cached --quiet && exit 0
-          git commit -m "Konu geçmişi güncellendi"
+          git diff --quiet data/history.json && exit 0
+          cp data/history.json /tmp/mine.json
           for i in 1 2 3 4; do
-            git pull --rebase -q origin main && git push && exit 0
+            git fetch -q origin main && git reset -q --hard FETCH_HEAD
+            # aynı anda başka çalıştırma da yazdıysa iki geçmişi birleştir
+            python3 - <<'PY'
+          import json
+          a = json.load(open("/tmp/mine.json")); b = json.load(open("data/history.json"))
+          for k in set(a) | set(b):
+              out = list(b.get(k, []))
+              for x in a.get(k, []):
+                  if x not in out:
+                      out.append(x)
+              b[k] = out
+          json.dump(b, open("data/history.json", "w"), ensure_ascii=False, indent=2)
+          PY
+            git add data/history.json
+            git diff --cached --quiet && exit 0
+            git commit -qm "Konu geçmişi güncellendi" && git push -q origin HEAD:main && exit 0
             sleep $((i*5))
           done
           echo "Geçmiş kaydedilemedi (video etkilenmedi)"

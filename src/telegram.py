@@ -18,6 +18,10 @@ class Bot:
         for attempt in range(5):
             try:
                 if files:
+                    # tekrar denemede dosya baştan okunmalı (yoksa boş dosya gider)
+                    for fh in files.values():
+                        if hasattr(fh, "seek"):
+                            fh.seek(0)
                     r = requests.post(f"{self.api}/{method}", data=params,
                                       files=files, timeout=http_timeout)
                 else:
