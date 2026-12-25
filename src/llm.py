@@ -1,3 +1,4 @@
+import os
 """Fikir ve senaryo üretimi: Google Gemini veya Groq (ikisi de ücretsiz katman)."""
 import json
 import re
@@ -192,6 +193,7 @@ Bugün için 2 FARKLI quiz video fikri öner:
    pek bilinmeyen, şaşırtıcı ama doğrulanabilir bir futbol hikâyesi seç (farklı ülkeler,
    kadın futbolu, alt ligler, kurallar, taktik, stadyumlar, sıra dışı rekorlar...).
 
+{("BUGÜNE ÖZEL İSTEK (iki fikir de buna uysun, kaynak listesi uymuyorsa kendi bildiğin doğrulanabilir hikâyeleri kullan): " + os.environ["TOPIC_HINT"]) if os.environ.get("TOPIC_HINT", "").strip() else ""}
 Klişe ve çok işlenmiş hikâyelerden KAÇIN. Şu isimleri/olayları ana konu YAPMA (seçeneklerde
 de kullanma): {", ".join(banned) or "-"}
 Daha önce önerilen/işlenen konuları TEKRARLAMA:
