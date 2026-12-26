@@ -6,7 +6,8 @@
     "Emiliano Buendía’nın 2021 Transfer Şoku",
     "Richarlison'ın Süper Lig Macerası: Yeni Transfer Hangi Takım?",
     "Inter'den Hakan Çalhanoğlu'nun Transferi: Türkiye'ye Dönüş Müjdesi",
-    "Aston Villa 2-0 Chelsea: Kim kahraman oldu?"
+    "Aston Villa 2-0 Chelsea: Kim kahraman oldu?",
+    "Fenerbahçe'nin radarındaki genç İspanyol orta saha: Sergio Gómez"
   ],
   "log": [
     {
@@ -47,6 +48,12 @@
     {
       "date": "2026-12-26",
       "title": "Aston Villa 10 adamla Chelsea'yi yendi! İki golü kim attı? #Shorts",
+      "uploaded": true,
+      "approved": true
+    },
+    {
+      "date": "2026-12-26",
+      "title": "Fenerbahçe radarındaki 26 yaşındaki İspanyol orta saha kim? #Shorts",
       "uploaded": true,
       "approved": true
     }
@@ -178,6 +185,24 @@
       "people": [
         "Sheffield F.C.",
         "Hallam F.C."
+      ]
+    },
+    {
+      "date": "2026-12-26",
+      "title": "Galatasaray'ın gizli kartı: Rus genç orta saha",
+      "people": [
+        "Matvey Kislyak",
+        "Galatasaray",
+        "CSKA Moskova"
+      ]
+    },
+    {
+      "date": "2026-12-26",
+      "title": "Fenerbahçe'nin radarındaki genç İspanyol orta saha: Sergio Gómez",
+      "people": [
+        "Sergio Gómez",
+        "Fenerbahçe",
+        "Barcelona B"
       ]
     }
   ]
