@@ -28,7 +28,10 @@ cases = [
           "Hadj Moussa şu an hangi takımda?",
           [("Alanyaspor", "Akdeniz ekibi"), ("Antalyaspor", "Akrepler"), ("Kasımpaşa", "İstanbul ekibi")],
           0, "Moussa Cezayir milli takımında oynuyor."), False),
-    ("İYİ Hadj Moussa (elle yazılan)", {"title": "Hadj Moussa", "people": ["Anis Hadj Moussa"]},
+    ("İYİ Hadj Moussa (elle yazılan)", {"title": "Hadj Moussa", "people": ["Anis Hadj Moussa"],
+      "source": "Mynet, 26.12.2026: Beşiktaş, devre arasında sağ kanat için Feyenoord'da oynayan Anis "
+                "Hadj Moussa'yı transfer etmek istiyor. Feyenoord'un oyuncu için beklentisi 30-35 milyon "
+                "euro aralığında; Beşiktaş bu rakamı düşürmek için görüşüyor."},
      json.load(open("quizzes/hadj-moussa.json")), True),
 ]
 ok_all = True

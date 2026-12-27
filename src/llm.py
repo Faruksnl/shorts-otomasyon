@@ -490,10 +490,11 @@ def wiki_evidence(d: dict) -> str:
     return wiki_for_names([_opt_name(o) for o in d.get("options", [])[:3]])
 
 
-def wiki_for_names(names: list) -> str:
+def wiki_for_names(names: list, big: int = 1) -> str:
+    """İlk `big` isim için uzun metin (kariyer ayrıntısı), diğerleri için kısa özet."""
     ua = {"User-Agent": "shorts-otomasyon/1.0 (https://github.com/Faruksnl/shorts-otomasyon)"}
     out = []
-    for name in names:
+    for idx, name in enumerate(names):
         try:
             r = requests.get("https://en.wikipedia.org/w/api.php", headers=ua, timeout=20, params={
                 "action": "query", "list": "search", "srsearch": f"{name} football",
@@ -502,12 +503,16 @@ def wiki_for_names(names: list) -> str:
             if not hits:
                 continue
             title = hits[0]["title"]
-            r = requests.get("https://en.wikipedia.org/api/rest_v1/page/summary/"
-                             + requests.utils.quote(title.replace(" ", "_")),
-                             headers=ua, timeout=20)
-            extract = r.json().get("extract", "")
+            # özet yerine makalenin düz metninin başı (kariyer, kulüpler, milli takım)
+            r = requests.get("https://en.wikipedia.org/w/api.php", headers=ua, timeout=20, params={
+                "action": "query", "prop": "extracts", "explaintext": 1, "titles": title,
+                "format": "json", "redirects": 1})
+            pages = r.json().get("query", {}).get("pages", {})
+            extract = next(iter(pages.values()), {}).get("extract", "") if pages else ""
+            extract = re.split(r"\n== (References|Notes|External links|Career statistics|Honours) ==",
+                               extract)[0]
             if extract:
-                out.append(f"- {name} → {title}: {extract[:700]}")
+                out.append(f"- {name} → {title}: {extract[:3500 if idx < big else 900]}")
         except Exception as e:  # noqa: BLE001
             log("Wikipedia bilgisi alınamadı:", name, e)
     return "\n".join(out)
@@ -522,8 +527,9 @@ def fact_pack(topic: dict, extra_names: list | None = None) -> str:
     hint = os.environ.get("TOPIC_HINT", "").strip()
     if hint:
         parts.append("KULLANICININ VERDİĞİ DOĞRULANMIŞ BİLGİ:\n" + hint)
-    names = list(dict.fromkeys((topic.get("people") or []) + (extra_names or [])))
-    wiki = wiki_for_names(names[:6])
+    people = list(dict.fromkeys(topic.get("people") or []))[:2]
+    names = list(dict.fromkeys(people + (extra_names or [])))
+    wiki = wiki_for_names(names[:5], big=max(1, len(people)))
     if wiki:
         parts.append("WIKIPEDIA ÖZETLERİ:\n" + wiki)
     return "\n\n".join(parts)
