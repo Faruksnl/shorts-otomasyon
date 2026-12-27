@@ -233,7 +233,10 @@ def check_topic(cfg: dict, o: dict):
     Yanlışsa düzeltir; doğrulanamıyorsa fikri eler."""
     evidence = wiki_for_names(o.get("people", [])[:3])
     if not evidence and not o.get("source"):
-        return o
+        if os.environ.get("TOPIC_HINT", "").strip():
+            return o
+        log("Fikir için kaynak bulunamadı, elendi:", o.get("title"))
+        return None
     prompt = f"""Bir futbol quiz video fikrini doğrula. Fikirdeki her somut bilgiyi (oyuncunun
 şu anki/eski kulübü, ülkesi, yılı, rekoru) aşağıdaki kaynaklarla karşılaştır.
 
@@ -243,8 +246,9 @@ HABER METNİ: {o.get('source') or '(yok)'}
 WIKIPEDIA ÖZETLERİ:
 {evidence or '(yok)'}
 
-Kurallar: Kaynakla çelişen bilgi varsa düzelt. Kaynaklarda dayanağı olmayan ve kesin
-bilmediğin bir iddia varsa (ör. oyuncunun hiç oynamadığı bir lig/kulüp) verdict "reject" ver.
+Kurallar: KENDİ BİLGİNİ KULLANMA, sadece kaynaklara bak. Kaynakla çelişen bilgi varsa
+düzelt ("fixed"). Kaynaklarda dayanağı olmayan bir iddia varsa (ör. kaynakta geçmeyen bir
+lig/kulüp/yıl) verdict "reject" ver.
 Söylenti/transfer haberleri "iddia" diye anlatılmalı.
 Sadece JSON: {{"verdict": "ok" | "fixed" | "reject", "title": "...", "pitch": "...", "note": "kısa gerekçe"}}"""
     try:
