@@ -222,8 +222,44 @@ Sadece şu JSON'u döndür:
         if banned_hits(cfg, _all_text(o) + " " + o["source"]):
             log("Yasaklı isim geçen fikir elendi:", o.get("title"))
             continue
-        opts.append(o)
+        o = check_topic(cfg, o)
+        if o:
+            opts.append(o)
     return opts
+
+
+def check_topic(cfg: dict, o: dict):
+    """Fikirdeki iddiaları Wikipedia özetleri ve haber metniyle karşılaştırır.
+    Yanlışsa düzeltir; doğrulanamıyorsa fikri eler."""
+    evidence = wiki_for_names(o.get("people", [])[:3])
+    if not evidence and not o.get("source"):
+        return o
+    prompt = f"""Bir futbol quiz video fikrini doğrula. Fikirdeki her somut bilgiyi (oyuncunun
+şu anki/eski kulübü, ülkesi, yılı, rekoru) aşağıdaki kaynaklarla karşılaştır.
+
+FİKİR: {o['title']} | {o['pitch']}
+
+HABER METNİ: {o.get('source') or '(yok)'}
+WIKIPEDIA ÖZETLERİ:
+{evidence or '(yok)'}
+
+Kurallar: Kaynakla çelişen bilgi varsa düzelt. Kaynaklarda dayanağı olmayan ve kesin
+bilmediğin bir iddia varsa (ör. oyuncunun hiç oynamadığı bir lig/kulüp) verdict "reject" ver.
+Söylenti/transfer haberleri "iddia" diye anlatılmalı.
+Sadece JSON: {{"verdict": "ok" | "fixed" | "reject", "title": "...", "pitch": "...", "note": "kısa gerekçe"}}"""
+    try:
+        r = _json(_call(prompt, cfg["llm"], temperature=0.1))
+    except Exception as e:  # noqa: BLE001
+        log("Fikir doğrulanamadı, olduğu gibi kullanılıyor:", e)
+        return o
+    v = r.get("verdict", "ok")
+    log(f"Fikir kontrolü ({v}): {o['title']} -> {r.get('note', '')}")
+    if v == "reject":
+        return None
+    if v == "fixed":
+        o["title"] = r.get("title") or o["title"]
+        o["pitch"] = r.get("pitch") or o["pitch"]
+    return o
 
 
 def script(cfg: dict, topic: dict, moods: list) -> dict:
@@ -433,10 +469,13 @@ def quiz_problems(d: dict, cfg: dict | None = None) -> list:
 
 def wiki_evidence(d: dict) -> str:
     """Seçeneklerdeki isimler için İngilizce Wikipedia özetlerini getirir (ücretsiz, anahtarsız)."""
+    return wiki_for_names([_opt_name(o) for o in d.get("options", [])[:3]])
+
+
+def wiki_for_names(names: list) -> str:
     ua = {"User-Agent": "shorts-otomasyon/1.0 (https://github.com/Faruksnl/shorts-otomasyon)"}
     out = []
-    for o in d.get("options", [])[:3]:
-        name = _opt_name(o)
+    for name in names:
         try:
             r = requests.get("https://en.wikipedia.org/w/api.php", headers=ua, timeout=20, params={
                 "action": "query", "list": "search", "srsearch": f"{name} football",
