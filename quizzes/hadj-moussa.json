@@ -1,0 +1,33 @@
+{
+  "_kaynaklar": [
+    "https://en.wikipedia.org/wiki/Anis_Hadj_Moussa (Paris doğumlu, Cezayir milli takımı, 2026 Dünya Kupası kadrosu, 2024'ten beri Feyenoord, ŞL'deki ilk golü 6 Kasım 2024 Salzburg maçında)",
+    "https://www.mynet.com/spor/besiktas-in-hedefi-anis-hadj-moussa-dan-heyecanlandiran-hamle-orkun-kokcu-paylasimlarini-begendi-150100530576 (26.12.2026: Beşiktaş'ın sağ kanat hedefi, Feyenoord'un beklentisi 30-35 milyon euro, iddia)"
+  ],
+  "title": "Beşiktaş'ın gözdesi Hadj Moussa şu an hangi takımda oynuyor? #Shorts",
+  "description": "Beşiktaş'ın transfer gündemindeki Anis Hadj Moussa hangi takımda forma giyiyor? Bildin mi? Transfer haberleri iddia niteliğindedir. #futbol #quiz #beşiktaş #transfer #shorts",
+  "tags": ["futbol", "quiz", "beşiktaş", "transfer", "hadj moussa", "süper lig"],
+  "music_mood": "enerjik",
+  "story": [
+    {"text": "İddialara göre Beşiktaş, ara transferde sağ kanat için Cezayirli bir yıldızı istiyor: Anis Hadj Moussa.",
+     "prompt": "A football winger sprinting down the right flank in a packed stadium at night, seen from behind, generic black and white kit, no logos, photorealistic, vertical",
+     "search": "football winger"},
+    {"text": "Paris doğumlu bu kanat oyuncusu, 2026 Dünya Kupası'nda Cezayir kadrosundaydı.",
+     "prompt": "A green and white national team crowd waving flags in a big stadium, no logos, no text, photorealistic, vertical",
+     "search": "football fans flags"},
+    {"text": "Basında konuşulan bonservis otuz ila otuz beş milyon euro. Ama kulübü onu kolay bırakmak istemiyor.",
+     "prompt": "A transfer negotiation table with a contract and a football on it in a dim office, no text, photorealistic, vertical",
+     "search": "football contract"}
+  ],
+  "question": "Peki Hadj Moussa şu an hangi takımda oynuyor?",
+  "question_screen": "Hadj Moussa şu an hangi takımda?",
+  "question_visual": {"prompt": "A football player silhouette standing in a tunnel looking at a bright stadium pitch, generic kit, no logos, photorealistic, vertical", "search": "stadium tunnel"},
+  "options": [
+    {"name": "PSV", "intro": "Hollanda'nın kırmızı-beyazlı devi"},
+    {"name": "Feyenoord", "intro": "Rotterdam'ın köklü kulübü"},
+    {"name": "Ajax", "intro": "Amsterdam'ın efsane kulübü"}
+  ],
+  "answer_index": 1,
+  "fact": "Moussa, Şampiyonlar Ligi'ndeki ilk golünü Kasım 2024'te Salzburg'a attı. Bildin mi? Yorumlara yaz!",
+  "fact_visual": {"prompt": "A football hitting the back of the net under bright floodlights in a European night match, no logos, photorealistic, vertical", "search": "football goal net"},
+  "pronunciations": {"Anis Hadj Moussa": "Anis Hac Musa", "Hadj Moussa": "Hac Musa", "Moussa": "Musa", "Feyenoord": "Feyenord", "PSV": "Pe Se Ve", "Ajax": "Ayaks", "Salzburg": "Zaltsburg", "Rotterdam": "Rotterdam"}
+}

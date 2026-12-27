@@ -310,7 +310,9 @@ Kanal konusu: {ch['niche']}
 Dil: {ch['language']}
 Tarz: {ch['style']}
 Video konusu: {topic['title']} - {topic['pitch']}
-{('KAYNAK (konunun dayandığı gerçek haber/olay, bilgileri buna göre yaz, uydurma):' + chr(10) + topic['source']) if topic.get('source') else ''}
+BİLGİ PAKETİ (senaryodaki HER somut bilgi buradan gelmeli; burada olmayan kulüp, yıl, sayı,
+rekor YAZMA; doğru cevap burada açıkça yazmalı):
+{topic.get('facts') or '(yok)'}
 YASAK İSİMLER: {", ".join(ch.get("banned_names") or []) or "-"}. Bu isimler hikâyede, soruda,
 seçeneklerde, açıklamada, başlıkta, HİÇBİR YERDE geçmeyecek.
 
@@ -365,6 +367,9 @@ Sadece şu JSON'u döndür:
   "pronunciations": {{"Yabancı İsim": "Türkçe okunuşu"}}}}"""
     d, problems = None, []
     for attempt in range(cfg["llm"].get("max_script_attempts", 3)):
+        if attempt and problems:
+            # seçenek isimleri değişmiş olabilir; kaynak paketini onlarla genişlet
+            topic["facts"] = fact_pack(topic, [_opt_name(o) for o in (d or {}).get("options", [])[:3]])
         extra = ""
         if problems:
             extra = ("\n\nÖNCEKİ DENEMEDEKİ HATALAR (bunları tekrarlama, gerekirse farklı ve çok "
@@ -374,12 +379,21 @@ Sadece şu JSON'u döndür:
             cand = review_quiz(cfg, topic, cand)
         problems = quiz_problems(cand, cfg)
         if not problems:
+            problems = verify_claims(cfg, cand, fact_pack(
+                topic, [_opt_name(o) for o in cand.get("options", [])[:3]]))
+        if not problems:
             d = cand
             break
         log(f"Senaryo reddedildi ({attempt + 1}. deneme):", problems)
         d = cand
     if problems:
         raise RuntimeError("Doğrulamadan geçen senaryo yazılamadı: " + "; ".join(problems))
+    return build_quiz(cfg, d)
+
+
+def build_quiz(cfg: dict, d: dict) -> dict:
+    """Quiz içeriğinden (story/question/options/answer_index/fact) sahneleri kurar."""
+    ch = cfg["channel"]
     nums = ["1", "2", "3"]
     spoken = ["Bir", "İki", "Üç"]
     raw = d["options"][:3]
@@ -404,7 +418,7 @@ Sadece şu JSON'u döndür:
                        banner=ch.get("think_text", "Düşünmek için 5 saniyen var!")))
     scenes.append(dict(kind="countdown", text="", options=scenes[-1]["options"],
                        screen=scenes[-1]["screen"], same_visual=qi))
-    scenes.append(dict(kind="answer", text=f"Doğru cevap {spoken[ai].lower()}: {opts[ai]}!",
+    scenes.append(dict(kind="answer", text=f"Doğru cevap {['bir', 'iki', 'üç'][ai]}: {opts[ai]}!",
                        answer=f"{nums[ai]}) {opts[ai]}", prompt=fv.get("prompt"),
                        search=fv.get("search")))
     scenes.append(dict(kind="fact", text=d["fact"], same_visual=len(scenes) - 1))
@@ -495,11 +509,77 @@ def wiki_for_names(names: list) -> str:
     return "\n".join(out)
 
 
+def fact_pack(topic: dict, extra_names: list | None = None) -> str:
+    """Senaryonun dayanabileceği TEK bilgi kaynağı: haber metni, kullanıcının doğruladığı
+    bilgiler (TOPIC_HINT) ve konudaki kişi/takımların Wikipedia özetleri."""
+    parts = []
+    if topic.get("source"):
+        parts.append("HABER/OLAY METNİ:\n" + topic["source"])
+    hint = os.environ.get("TOPIC_HINT", "").strip()
+    if hint:
+        parts.append("KULLANICININ VERDİĞİ DOĞRULANMIŞ BİLGİ:\n" + hint)
+    names = list(dict.fromkeys((topic.get("people") or []) + (extra_names or [])))
+    wiki = wiki_for_names(names[:6])
+    if wiki:
+        parts.append("WIKIPEDIA ÖZETLERİ:\n" + wiki)
+    return "\n\n".join(parts)
+
+
+def verify_claims(cfg: dict, d: dict, pack: str) -> list:
+    """Senaryodaki her bilgiyi SADECE bilgi paketine göre denetler (modelin kendi
+    hafızasına güvenilmez). Desteklenmeyen/çelişen bilgiler sorun olarak döner."""
+    ai = d.get("answer_index", 0)
+    names = [_opt_name(o) for o in d.get("options", [])[:3]]
+    answer = names[ai] if isinstance(ai, int) and 0 <= ai < len(names) else ""
+    probs = []
+    if not pack.strip():
+        return ["Bu konu için hiçbir kaynak metni bulunamadı; doğrulanamayan konu kullanılmaz."]
+    if answer and _norm(answer) not in _norm(pack):
+        probs.append(f"Doğru cevap '{answer}' kaynak metinlerinde hiç geçmiyor; cevap kaynaktan gelmeli.")
+    lines = [("hikâye", x.get("text", "")) for x in d.get("story", [])]
+    lines += [("soru", d.get("question", "")),
+              ("doğru cevap", f"Sorunun doğru cevabı: {answer}"),
+              ("bilgi", d.get("fact", ""))]
+    lines += [(f"seçenek betimlemesi", f"{(o.get('intro') or '')} {_opt_name(o)}")
+              for o in d.get("options", [])[:3] if isinstance(o, dict)]
+    numbered = "\n".join(f"{i}. [{k}] {t}" for i, (k, t) in enumerate(lines, 1))
+    prompt = f"""Sen bir doğruluk denetçisisin. KENDİ BİLGİNİ KULLANMA. Aşağıdaki her cümledeki
+somut bilgileri (kişi, kulüp, ülke, lig, yıl, sayı, rekor, transfer) SADECE KAYNAK METİNLERE
+göre değerlendir.
+- "supported": kaynakta açıkça var.
+- "contradicted": kaynakla çelişiyor.
+- "unsupported": kaynakta dayanağı yok.
+- "no_claim": somut bilgi içermiyor (ör. "Bakalım bilecek misin?").
+Seçenek betimlemelerinde yanlış şıklar için sadece "contradicted" önemli.
+
+KAYNAK METİNLER:
+{pack}
+
+CÜMLELER:
+{numbered}
+
+Sadece JSON: {{"results": [{{"n": 1, "verdict": "...", "why": "kısa, kaynaktan alıntıyla"}}]}}"""
+    try:
+        res = _json(_call(prompt, cfg["llm"], temperature=0.0)).get("results", [])
+    except Exception as e:  # noqa: BLE001
+        return probs + [f"Doğruluk denetimi yapılamadı: {e}"]
+    for r in res:
+        try:
+            k, t = lines[int(r.get("n")) - 1]
+        except (TypeError, ValueError, IndexError):
+            continue
+        v = r.get("verdict")
+        if v == "contradicted" or (v == "unsupported" and k != "seçenek betimlemesi"):
+            probs.append(f"[{k}] '{t}' -> {v}: {r.get('why', '')}")
+    log("Doğruluk denetimi:", "geçti" if not probs else probs)
+    return probs
+
+
 def review_quiz(cfg: dict, topic: dict, d: dict) -> dict:
     """İkinci bir yapay zekâ çağrısıyla senaryoyu editör gibi denetler ve düzeltir:
     hikâye akışı, soru-cevap doğruluğu, belirsiz bilgiler, Türkçe akıcılık."""
     ch = cfg["channel"]
-    evidence = wiki_evidence(d)
+    evidence = topic.get("facts") or wiki_evidence(d)
     prompt = f"""Sen titiz bir futbol editörü ve Türkçe metin yazarısın. Aşağıdaki YouTube Shorts
 quiz senaryosunu denetle ve gerekiyorsa DÜZELT.
 
@@ -511,10 +591,11 @@ Kontrol listesi:
    bağlanan akıcı bir anlatı mı? Her cümle bir öncekinin devamı olmalı, konudan kopuk,
    genel geçer veya birbirinden alakasız cümleler OLMAMALI. Son story cümlesi soruya doğal
    bir merakla geçmeli ("...öyle bir şey yaptı ki"). Gerekirse hikâyeyi baştan yaz.
-2. DOĞRULUK: Tüm bilgiler (isim, yıl, sayı, rekor) gerçekten doğru ve iyi bilinen
-   bilgiler mi? "söyleniyor", "iddia ediliyor", "olabilir" gibi belirsiz ifadeler OLMAMALI.
-   Emin olmadığın bir bilgi varsa onu çıkar ya da kesin bildiğin bir bilgiyle değiştir.
-   Soru şüpheliyse soruyu kesin cevaplı başka bir soruyla değiştir.
+2. DOĞRULUK: Her bilgi (isim, kulüp, lig, yıl, sayı, rekor) aşağıdaki KAYNAK METİNLERDE
+   açıkça yazıyor olmalı. KENDİ HAFIZANA GÖRE BİLGİ EKLEME VE "DÜZELTME" YAPMA; yapay zekâ
+   hafızası güncel futbol bilgisinde sık yanılıyor. Kaynakta olmayan bilgiyi çıkar, kaynakla
+   çelişeni kaynağa göre düzelt. Doğru cevap kaynakta yazmalı. Transfer haberleri söylenti
+   ise "iddia ediliyor/konuşuluyor" denebilir; kesinleşmiş gibi anlatma.
 3. SORU-CEVAP: Sorunun tek bir doğru cevabı olmalı ve answer_index o seçeneği göstermeli.
    Diğer seçenekler yanlış ama inandırıcı olmalı. intro betimlemeleri cevabı ele vermemeli.
 4. TÜRKÇE: Doğal, akıcı, konuşma diline uygun, kısa cümleler. Çeviri kokan ifade olmasın.
@@ -528,10 +609,8 @@ Kontrol listesi:
    (uyruk, mevki, takma ad doğru mu?).
 7. pronunciations: metindeki tüm yabancı isimler için Türkçe okunuş eksiksiz olsun.
 
-Kaynak bilgiler (Wikipedia özetleri, doğruluk kontrolü için kullan; senaryo bunlarla
-çelişiyorsa senaryoyu kaynağa göre düzelt):
-{evidence or "(kaynak bulunamadı, sadece kesin bildiğin bilgilere güven)"}
-{('Konunun dayandığı haber/olay metni:' + chr(10) + topic['source']) if topic.get('source') else ''}
+KAYNAK METİNLER (tek doğruluk ölçütü):
+{evidence or "(kaynak yok)"}
 
 Senaryo:
 {json.dumps(d, ensure_ascii=False)}

@@ -18,6 +18,10 @@ on:
         description: "İsteğe bağlı: fikirler hangi yönde olsun (ör. 'transfer hikâyeleri')"
         type: string
         default: ""
+      quiz_file:
+        description: "İsteğe bağlı: hazır, doğrulanmış senaryo dosyası (ör. quizzes/hadj-moussa.json)"
+        type: string
+        default: ""
       upload_mode:
         description: "Yayınla'ya basınca: manual = dosyayı Telegram'a gönder, api = YouTube'a otomatik yükle"
         type: choice
@@ -86,6 +90,7 @@ jobs:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          QUIZ_FILE: ${{ github.event.inputs.quiz_file }}
           TOPIC_HINT: ${{ github.event.inputs.topic_hint }}
           UPLOAD_MODE: ${{ inputs.upload_mode }}
         run: |

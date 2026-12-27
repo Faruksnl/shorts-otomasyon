@@ -115,7 +115,19 @@ def fit_duration(cfg: dict, scenes: list, outdir):
     return voices, scenes, used
 
 
+def fixed_quiz():
+    """QUIZ_FILE verilmişse elle hazırlanmış ve kaynaklarla doğrulanmış senaryoyu yükler."""
+    f = os.environ.get("QUIZ_FILE", "").strip()
+    if not f:
+        return None
+    import json
+    return json.loads((ROOT / f).read_text(encoding="utf-8"))
+
+
 def write_script(cfg: dict, topic: dict) -> dict:
+    fixed = fixed_quiz()
+    if fixed:
+        return llm.build_quiz(cfg, fixed)
     if cfg["channel"].get("format") == "quiz":
         return llm.quiz_script(cfg, topic, music.available_moods())
     return llm.script(cfg, topic, music.available_moods())
@@ -226,7 +238,9 @@ def main():
     bot = Bot()
 
     try:
-        topic = choose_topic(bot, cfg, history)
+        fixed = fixed_quiz()
+        topic = ({"title": fixed["title"].replace(" #Shorts", ""), "pitch": "", "people": []}
+                 if fixed else choose_topic(bot, cfg, history))
         if not topic:
             return
         bot.send(f"✍️ <b>{esc(topic['title'])}</b> için senaryo yazılıyor ve denetleniyor…")
