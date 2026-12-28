@@ -1,0 +1,32 @@
+{
+  "_kaynaklar": [
+    "https://en.wikipedia.org/wiki/Kylian_Mbapp%C3%A9 (3 Haziran 2024 Real Madrid 5 yıllık sözleşme, PSG sözleşmesi Haziran 2024'te bitti, bonservissiz; 7 yıllık transfer dizisi; 16 Temmuz 2024 Bernabéu tanıtımı 80.000 seyirci; PSG'nin 256 golle tüm zamanların golcüsü)"
+  ],
+  "title": "2024'ün transfer şoku: Bonservissiz Real Madrid'e giden yıldız kim? #Shorts",
+  "description": "Yedi yıllık transfer dizisi 2024'te bitti. Bonservis ödenmeden Real Madrid'e giden yıldızı bildin mi? #futbol #quiz #transfer #realmadrid #shorts",
+  "tags": ["futbol", "quiz", "transfer", "real madrid", "2024", "mbappe"],
+  "music_mood": "epik",
+  "story": [
+    {"text": "Yedi yıl süren bir transfer dizisi, 2024 yazında nihayet sona erdi.",
+     "prompt": "A dramatic empty football stadium at sunset with a single ball on the center spot, no logos, no text, photorealistic, vertical",
+     "search": "football stadium sunset"},
+    {"text": "Paris Saint-Germain'in tüm zamanların golcüsü, sözleşmesi bitince bonservis bedeli olmadan ayrıldı.",
+     "prompt": "A football player seen from behind walking away down a stadium tunnel carrying a bag, generic dark kit, no logos, photorealistic, vertical",
+     "search": "stadium tunnel"},
+    {"text": "Real Madrid'deki tanıtımında Bernabéu'yu seksen bin taraftar doldurdu.",
+     "prompt": "A huge crowd of football fans in white filling a giant stadium during a daytime presentation, confetti, no logos, no text, photorealistic, vertical",
+     "search": "football crowd stadium"}
+  ],
+  "question": "Bonservis ödenmeden Real Madrid'e giden bu yıldız kim?",
+  "question_screen": "Bonservissiz Real Madrid'e giden yıldız kim?",
+  "question_visual": {"prompt": "A white football shirt hanging alone in a modern locker room under spotlight, no name, no number, no logos, photorealistic, vertical", "search": "football locker room"},
+  "options": [
+    {"name": "Erling Haaland", "intro": "Norveçli gol makinesi"},
+    {"name": "Kylian Mbappé", "intro": "Fransız hız canavarı"},
+    {"name": "Mohamed Salah", "intro": "Mısırlı Kral"}
+  ],
+  "answer_index": 1,
+  "fact": "Mbappé, Paris Saint-Germain tarihinin en golcüsü: 256 gol! Bildin mi? Yorumlara yaz!",
+  "fact_visual": {"prompt": "A football flying into the top corner of the net under stadium floodlights, no logos, photorealistic, vertical", "search": "football goal"},
+  "pronunciations": {"Kylian Mbappé": "Kilyan Embape", "Mbappé": "Embape", "Erling Haaland": "Erling Haland", "Mohamed Salah": "Muhammed Salah", "Paris Saint-Germain": "Pari Sen Jermen", "Bernabéu": "Bernabeu", "Real Madrid": "Real Madrid"}
+}
