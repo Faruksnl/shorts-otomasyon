@@ -8,7 +8,8 @@
     "Inter'den Hakan Çalhanoğlu'nun Transferi: Türkiye'ye Dönüş Müjdesi",
     "Aston Villa 2-0 Chelsea: Kim kahraman oldu?",
     "Fenerbahçe'nin radarındaki genç İspanyol orta saha: Sergio Gómez",
-    "Beşiktaş'ın gözdesi Hadj Moussa şu an hangi takımda oynuyor?"
+    "Beşiktaş'ın gözdesi Hadj Moussa şu an hangi takımda oynuyor?",
+    "Galatasaray, Lucas Torreira ile yeni sözleşme imzaladı!"
   ],
   "log": [
     {
@@ -61,6 +62,12 @@
     {
       "date": "2026-12-27",
       "title": "Beşiktaş'ın gözdesi Hadj Moussa şu an hangi takımda oynuyor? #Shorts",
+      "uploaded": true,
+      "approved": true
+    },
+    {
+      "date": "2026-12-28",
+      "title": "Galatasaray’ın yeni orta saha yıldızı kim? #Shorts",
       "uploaded": true,
       "approved": true
     }
@@ -243,6 +250,38 @@
       "people": [
         "Mads Juel Andersen",
         "Brentford"
+      ]
+    },
+    {
+      "date": "2026-12-28",
+      "title": "Gaziantep FK eski oyuncusu Godfrey Stephen hayatını kaybetti",
+      "people": [
+        "Godfrey Stephen",
+        "Gaziantep FK"
+      ]
+    },
+    {
+      "date": "2026-12-28",
+      "title": "1902'de Madison Square Garden’da oynanan ilk indoor futbol maçı",
+      "people": [
+        "Syracuse Athletic Club",
+        "New York Philadelphians"
+      ]
+    },
+    {
+      "date": "2026-12-28",
+      "title": "Galatasaray, Lucas Torreira ile yeni sözleşme imzaladı!",
+      "people": [
+        "Galatasaray",
+        "Lucas Torreira"
+      ]
+    },
+    {
+      "date": "2026-12-28",
+      "title": "1902'de Madison Square Garden’da ilk kapalı futbol maçı!",
+      "people": [
+        "Syracuse Athletic Club",
+        "New York Philadelphians"
       ]
     }
   ]
