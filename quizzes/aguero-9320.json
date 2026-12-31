@@ -1,0 +1,33 @@
+{
+  "_kaynaklar": [
+    "https://en.wikipedia.org/wiki/Manchester_City_F.C._3%E2%80%932_Queens_Park_Rangers_F.C. (13 Mayıs 2012; Barton 55' kırmızı kart; Mackie 66' QPR 2-1; Džeko 90+2 eşitlik; Agüero 90+3:20 '93:20'; Balotelli'nin pası; 1967-68'den beri ilk lig şampiyonluğu, 44 yıl)",
+    "https://en.wikipedia.org/wiki/2011%E2%80%9312_Manchester_City_F.C._season (44 yıllık bekleyiş, averajla kazanılan tek Premier Lig şampiyonluğu)"
+  ],
+  "title": "Premier Lig tarihinin en dramatik golü: 93:20'de kim attı? #Shorts",
+  "description": "13 Mayıs 2012, son hafta, son saniyeler... Manchester City'ye 44 yıl sonra şampiyonluğu getiren golü kim attı? #futbol #quiz #premierlig #manchestercity #shorts",
+  "tags": ["futbol", "quiz", "premier lig", "manchester city", "son dakika golü", "2012"],
+  "music_mood": "gerilimli",
+  "story": [
+    {"text": "13 Mayıs 2012, Premier Lig'in son haftası. Manchester City şampiyonluk için galibiyet arıyor.",
+     "prompt": "A packed football stadium in light blue colors on a tense final matchday, fans holding their heads, no logos, no text, photorealistic, vertical",
+     "search": "football fans tense"},
+    {"text": "Rakip QPR on kişi kalmasına rağmen, normal süre bittiğinde City iki bir geride.",
+     "prompt": "A stadium scoreboard area blurred with a referee holding up a red card in the foreground, generic kits, no logos, no readable text, photorealistic, vertical",
+     "search": "referee red card"},
+    {"text": "Uzatmada önce eşitlik geliyor, sonra doksan üçüncü dakika yirminci saniyede tarihe geçen gol!",
+     "prompt": "A striker in a light blue generic kit striking the ball into the net in stoppage time, crowd exploding behind, motion blur, no logos, photorealistic, vertical",
+     "search": "football goal celebration"}
+  ],
+  "question": "City'ye 44 yıl sonra lig şampiyonluğunu getiren o golü kim attı?",
+  "question_screen": "93:20'deki tarihi golü kim attı?",
+  "question_visual": {"prompt": "A light blue football shirt silhouette celebrating with arms wide in front of a roaring crowd at dusk, no name, no number, no logos, photorealistic, vertical", "search": "football celebration crowd"},
+  "options": [
+    {"name": "Carlos Tevez", "intro": "Arjantinli savaşçı"},
+    {"name": "Sergio Agüero", "intro": "Kun lakaplı golcü"},
+    {"name": "Mario Balotelli", "intro": "İtalyan sıra dışı forvet"}
+  ],
+  "answer_index": 1,
+  "fact": "O golün pasını Balotelli verdi ve City ligi averajla kazandı. Bildin mi? Yorumlara yaz!",
+  "fact_visual": {"prompt": "A shiny league trophy on a podium with light blue confetti falling in a stadium, no logos, no text, photorealistic, vertical", "search": "trophy confetti"},
+  "pronunciations": {"Sergio Agüero": "Serhio Aguero", "Agüero": "Aguero", "Carlos Tevez": "Karlos Tevez", "Mario Balotelli": "Mario Balotelli", "Manchester City": "Mençestır Siti", "City": "Siti", "QPR": "Kü Pi Ar"}
+}
