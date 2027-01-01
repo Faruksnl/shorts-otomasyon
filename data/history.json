@@ -12,7 +12,8 @@
     "Galatasaray, Lucas Torreira ile yeni sözleşme imzaladı!",
     "2024'ün transfer şoku: Bonservissiz Real Madrid'e giden yıldız kim?",
     "1995 Doğumlu İngiliz Forvet Ollie Watkins'ın İlk Premier Lig Takımı",
-    "Premier Lig tarihinin en dramatik golü: 93:20'de kim attı?"
+    "Premier Lig tarihinin en dramatik golü: 93:20'de kim attı?",
+    "Tarihin en golcü kalecisi kim? 100'den fazla gol attı!"
   ],
   "log": [
     {
@@ -89,6 +90,12 @@
     {
       "date": "2026-12-31",
       "title": "Premier Lig tarihinin en dramatik golü: 93:20'de kim attı? #Shorts",
+      "uploaded": true,
+      "approved": true
+    },
+    {
+      "date": "2027-01-01",
+      "title": "Tarihin en golcü kalecisi kim? 100'den fazla gol attı! #Shorts",
       "uploaded": true,
       "approved": true
     }
@@ -347,5 +354,6 @@
         "Enock Mwepu"
       ]
     }
-  ]
+  ],
+  "used_stock": []
 }
