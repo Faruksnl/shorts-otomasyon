@@ -1,0 +1,33 @@
+{
+  "_kaynaklar": [
+    "https://en.wikipedia.org/wiki/Rog%C3%A9rio_Ceni (IFFHS: tarihte en çok gol atan kaleci; 129-131 gol, çoğu serbest vuruş ve penaltı; São Paulo 1993-2015; 1.197+ maç; 2002 Dünya Kupası şampiyonu kadrosunda)",
+    "Higuita: 1995 Wembley akrep vuruşu (Kolombiya); Chilavert: serbest vuruşlarıyla ünlü Paraguaylı kaleci"
+  ],
+  "title": "Tarihin en golcü kalecisi kim? 100'den fazla gol attı! #Shorts",
+  "description": "Bir kaleci gol yemek yerine gol attı, hem de yüzden fazla! Tarihin en golcü kalecisini bildin mi? #futbol #quiz #kaleci #rekor #shorts",
+  "tags": ["futbol", "quiz", "kaleci", "rekor", "rogerio ceni", "brezilya"],
+  "music_mood": "gizemli",
+  "story": [
+    {"text": "Bir kalecinin işi gol engellemektir. Ama bir kaleci bu kuralı tamamen tersine çevirdi.",
+     "prompt": "A goalkeeper in gloves standing alone in front of an empty goal under dramatic floodlights, seen from behind, generic kit, no logos, photorealistic, vertical",
+     "search": "goalkeeper"},
+    {"text": "Tek bir kulüpte yirmi yılı aşkın forma giydi ve takımın serbest vuruşlarını o kullandı.",
+     "prompt": "A goalkeeper in gloves placing the ball for a free kick at the edge of the penalty area, seen from behind, generic kit, no logos, photorealistic, vertical",
+     "search": "free kick football"},
+    {"text": "Kariyerini bitirdiğinde yüzden fazla gol atmıştı!",
+     "prompt": "A football curling into the top corner over a defensive wall, stadium crowd blurred, no logos, photorealistic, vertical",
+     "search": "football free kick goal"}
+  ],
+  "question": "Peki tarihin en golcü kalecisi kim?",
+  "question_screen": "Tarihin en golcü kalecisi kim?",
+  "question_visual": {"prompt": "A mysterious goalkeeper silhouette holding a ball in a dark stadium with one spotlight, no face visible, no logos, photorealistic, vertical", "search": "goalkeeper silhouette"},
+  "options": [
+    {"name": "René Higuita", "intro": "akrep vuruşuyla ünlü Kolombiyalı"},
+    {"name": "Rogério Ceni", "intro": "Dünya Kupası şampiyonu kaleci"},
+    {"name": "José Luis Chilavert", "intro": "Paraguaylı serbest vuruş ustası"}
+  ],
+  "answer_index": 1,
+  "fact": "Rogério Ceni, São Paulo formasıyla bin yüzü aşkın maça çıktı. Bildin mi? Yorumlara yaz!",
+  "fact_visual": {"prompt": "A goalkeeper celebrating with arms raised in a packed stadium, generic kit, no logos, photorealistic, vertical", "search": "goalkeeper celebration", "photo": "Rogério Ceni"},
+  "pronunciations": {"Rogério Ceni": "Rojeryo Seni", "Ceni": "Seni", "René Higuita": "Rene Higita", "José Luis Chilavert": "Hose Luis Çilavert", "São Paulo": "Sao Paulo"}
+}

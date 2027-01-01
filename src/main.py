@@ -197,7 +197,10 @@ def produce(cfg: dict, topic: dict, seed: int, meta=None):
         meta["_voice_used"] = used
         meta["scenes"] = scenes
         meta["_voices"] = voices
-    vis = visuals.fetch_all(cfg, scenes, out / "visuals", seed)
+    hist = read_json(HISTORY, {})
+    vis = visuals.fetch_all(cfg, scenes, out / "visuals", seed, hist.get("used_stock", []))
+    meta["_photo_credits"] = list(visuals.CREDITS)
+    meta["_stock_ids"] = list(visuals.NEW_STOCK)
     video = montage.build(cfg, scenes, vis, voices, track, out)
     return meta, video, track, credit
 
@@ -289,6 +292,9 @@ def main():
         description = meta["description"]
         if credit:
             description += f"\n\n🎵 Müzik: {credit}"
+        if meta.get("_photo_credits"):
+            description += "\n\n📷 Fotoğraflar (Wikimedia Commons):\n" + "\n".join(
+                f"• {c}" for c in meta["_photo_credits"])
         meta["description"] = description
 
         mode = cfg["youtube"].get("mode", "manual")
@@ -304,6 +310,7 @@ def main():
         else:
             send_for_manual_upload(bot, video, meta)
         history["topics"].append(topic["title"])
+        history["used_stock"] = (history.get("used_stock", []) + meta.get("_stock_ids", []))[-300:]
         history.setdefault("log", []).append({
             "date": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
             "title": meta["title"],

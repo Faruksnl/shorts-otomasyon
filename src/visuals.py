@@ -33,7 +33,7 @@ class Pexels:
         self.key = env("PEXELS_API_KEY")
         self.media = media
         self.rng = rng
-        self.used = set()
+        self.used = set(used)  # önceki videolarda kullanılan klipler tekrar kullanılmaz
 
     def _search(self, kind: str, query: str):
         url = ("https://api.pexels.com/videos/search" if kind == "video"
@@ -55,6 +55,7 @@ class Pexels:
                     continue
                 item = self.rng.choice(items[:8])
                 self.used.add(item["id"])
+                NEW_STOCK.append(item["id"])
                 if kind == "video":
                     files = [f for f in item["video_files"]
                              if f.get("height") and f.get("width")
@@ -71,12 +72,13 @@ class Pexels:
 class Pixabay:
     """Pixabay ücretsiz stok video/fotoğraf (PIXABAY_API_KEY)."""
 
-    def __init__(self, media: str, rng: random.Random, required=()):
+    def __init__(self, media: str, rng: random.Random, required=(), banned=(), used=()):
         self.key = env("PIXABAY_API_KEY")
         self.required = {w.lower() for w in required}
+        self.banned = {w.lower() for w in banned}
         self.media = media
         self.rng = rng
-        self.used = set()
+        self.used = set(used)  # önceki videolarda kullanılan klipler tekrar kullanılmaz
 
     def _search(self, kind: str, query: str):
         url = "https://pixabay.com/api/videos/" if kind == "video" else "https://pixabay.com/api/"
@@ -98,6 +100,8 @@ class Pixabay:
             return False
         if self.required and not (self.required & words):
             return False
+        if self.banned & words:
+            return False
         return True
 
     def fetch(self, query: str, dest: Path):
@@ -114,8 +118,9 @@ class Pixabay:
                     items = vertical or items
                 if not items:
                     continue
-                item = self.rng.choice(items[:3])
+                item = self.rng.choice(items[:12])
                 self.used.add(item["id"])
+                NEW_STOCK.append(item["id"])
                 if kind == "video":
                     v = item["videos"]
                     best = next((v[k] for k in ("large", "medium", "small")
@@ -176,6 +181,58 @@ def placeholder(dest: Path, w: int, h: int, rng: random.Random):
     return "image", dest
 
 
+NEW_STOCK = []  # bu videoda kullanılan stok klip id'leri (sonraki videolarda tekrar edilmez)
+CREDITS = []  # bu videoda kullanılan Wikimedia Commons fotoğraflarının atıfları
+_FREE = ("cc by", "cc-by", "cc0", "public domain", "pd", "cc by-sa", "cc-by-sa", "attribution")
+
+
+class Commons:
+    """Wikimedia Commons'tan gerçek, ücretsiz lisanslı (CC/kamu malı) fotoğraflar.
+    Gerçek oyuncu/stadyum/maç fotoğrafı sağlar; her video açıklamasına atıf eklenir."""
+    API = "https://commons.wikimedia.org/w/api.php"
+    UA = {"User-Agent": "shorts-otomasyon/1.0 (https://github.com/Faruksnl/shorts-otomasyon)"}
+
+    def __init__(self, rng: random.Random):
+        self.rng = rng
+        self.used = set()
+
+    def fetch(self, query: str, dest: Path):
+        import re
+        r = requests.get(self.API, headers=self.UA, timeout=30, params={
+            "action": "query", "format": "json", "generator": "search",
+            "gsrsearch": f"{query} filetype:bitmap", "gsrnamespace": 6, "gsrlimit": 15,
+            "prop": "imageinfo", "iiprop": "url|size|extmetadata", "iiurlwidth": 1280})
+        r.raise_for_status()
+        pages = sorted(r.json().get("query", {}).get("pages", {}).values(),
+                       key=lambda p: p.get("index", 99))
+        words = [w.lower() for w in query.split() if len(w) > 3]
+        for p in pages:
+            title = p.get("title", "")
+            ii = (p.get("imageinfo") or [{}])[0]
+            meta = ii.get("extmetadata", {})
+            lic = re.sub("<[^>]+>", "", meta.get("LicenseShortName", {}).get("value", "")).strip()
+            low = title.lower()
+            if title in self.used or any(b in low for b in ("logo", "crest", "badge", "kit", "map")):
+                continue
+            if not any(f in lic.lower() for f in _FREE):
+                continue
+            if ii.get("width", 0) < 700 or ii.get("height", 0) < 500:
+                continue
+            if words and not any(w in low or w in meta.get("ImageDescription", {}).get("value", "").lower()
+                                 for w in words):
+                continue
+            url = ii.get("thumburl") or ii.get("url")
+            out = dest.with_suffix(".jpg")
+            data = requests.get(url, headers=self.UA, timeout=60)
+            data.raise_for_status()
+            out.write_bytes(data.content)
+            artist = re.sub("<[^>]+>", "", meta.get("Artist", {}).get("value", "")).strip() or "Bilinmiyor"
+            self.used.add(title)
+            CREDITS.append(f"{title.removeprefix('File:')} - {artist[:60]} ({lic}), Wikimedia Commons")
+            return "image", out
+        raise RuntimeError(f"Commons'ta uygun lisanslı fotoğraf yok: {query}")
+
+
 def _query(src, sc: dict, attempt: int) -> str:
     """AI kaynaklarına detaylı prompt, stok sitelere kısa arama terimi verilir."""
     if isinstance(src, (Cloudflare, Pollinations)):
@@ -185,8 +242,10 @@ def _query(src, sc: dict, attempt: int) -> str:
     return sc.get("search_alt") or sc.get("search") or sc.get("visual")
 
 
-def fetch_all(cfg: dict, scenes: list, outdir: Path, seed: int) -> list:
+def fetch_all(cfg: dict, scenes: list, outdir: Path, seed: int, used_stock=()) -> list:
     outdir.mkdir(parents=True, exist_ok=True)
+    CREDITS.clear()
+    NEW_STOCK.clear()
     rng = random.Random(seed)
     vc = cfg["visuals"]
     media = vc.get("stock_media", vc.get("pexels_media", "video"))
@@ -194,7 +253,10 @@ def fetch_all(cfg: dict, scenes: list, outdir: Path, seed: int) -> list:
     def make(name):
         try:
             if name == "pixabay":
-                return Pixabay(media, rng, vc.get("stock_required_tags", []))
+                return Pixabay(media, rng, vc.get("stock_required_tags", []),
+                               vc.get("stock_banned_tags", []), used_stock)
+            if name == "commons":
+                return Commons(rng)
             if name == "pexels":
                 return Pexels(media, rng)
             if name == "cloudflare":
@@ -209,6 +271,7 @@ def fetch_all(cfg: dict, scenes: list, outdir: Path, seed: int) -> list:
     sources = [s for s in (make(vc["provider"]),
                            make(vc["fallback"]) if vc.get("fallback") else None) if s]
 
+    commons = make("commons") if vc.get("real_photos", True) else None
     # Bu sahne türlerinde önce hareketli stok klip denenir (ör. hikâye sahneleri)
     stock_first = set(vc.get("stock_first_kinds", []))
     results = []
@@ -219,10 +282,18 @@ def fetch_all(cfg: dict, scenes: list, outdir: Path, seed: int) -> list:
             log(f"Sahne {i+1}: önceki görsel kullanılıyor")
             continue
         item = None
+        # gerçek fotoğraf istenen sahnelerde önce Wikimedia Commons denenir
+        if sc.get("photo") and commons:
+            for q in [sc["photo"]] + ([" ".join(sc["photo"].split()[:2])] if len(sc["photo"].split()) > 2 else []):
+                try:
+                    item = commons.fetch(q, dest)
+                    break
+                except Exception as e:  # noqa: BLE001
+                    log(f"Sahne {i+1} gerçek fotoğraf bulunamadı:", e)
         order = sources
         if stock_first and sc.get("kind") in stock_first:
             order = sorted(sources, key=lambda x: not isinstance(x, (Pixabay, Pexels)))
-        for src in order:
+        for src in ([] if item else order):
             for attempt in range(2):
                 try:
                     item = src.fetch(_query(src, sc, attempt), dest)

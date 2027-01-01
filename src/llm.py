@@ -353,6 +353,9 @@ Her görsel için "prompt": yapay zekâ görsel üreticisi için 1-2 cümlelik �
 dikey kompozisyon, sahneyi somut gösteren tarif; yazı/harf içermesin.
 Görsel kuralları: {rules}
 Ayrıca her görsel için "search": stok sitelerde aranacak 1-3 kelimelik İngilizce terim.
+Gerçek fotoğraf kullanılabilecek sahnelerde "photo": Wikimedia Commons'ta aranacak gerçek
+kişi/stadyum/kulüp adı (ör. "Sergio Agüero", "Santiago Bernabéu Stadium"). Cevabı ele veren
+sahnelerde (hikâye ve soru) cevabın fotoğrafını KULLANMA; cevap ve bilgi sahnelerinde kullan.
 
 music_mood: şu listeden en uygunu: {", ".join(moods)}
 
@@ -361,13 +364,13 @@ Sadece şu JSON'u döndür:
   "description": "1-2 cümle + 3-5 hashtag (#futbol #quiz ...)",
   "tags": ["futbol", "quiz", "..."],
   "music_mood": "...",
-  "story": [{{"text": "...", "prompt": "...", "search": "..."}}],
+  "story": [{{"text": "...", "prompt": "...", "search": "...", "photo": "(isteğe bağlı)"}}],
   "question": "...", "question_screen": "...",
   "question_visual": {{"prompt": "...", "search": "..."}},
   "options": [{{"name": "...", "intro": "..."}}, {{"name": "...", "intro": "..."}}, {{"name": "...", "intro": "..."}}],
   "answer_index": 0,
   "fact": "...",
-  "fact_visual": {{"prompt": "...", "search": "..."}},
+  "fact_visual": {{"prompt": "...", "search": "...", "photo": "doğru cevabın adı"}},
   "pronunciations": {{"Yabancı İsim": "Türkçe okunuşu"}}}}"""
     d, problems = None, []
     for attempt in range(cfg["llm"].get("max_script_attempts", 3)):
@@ -406,12 +409,13 @@ def build_quiz(cfg: dict, d: dict) -> dict:
     ai = int(d.get("answer_index", 0))
     ai = ai if 0 <= ai < len(opts) else 0
     qv, fv = d.get("question_visual", {}), d.get("fact_visual", {})
-    scenes = [dict(kind="story", text=s["text"], prompt=s.get("prompt"), search=s.get("search"))
+    scenes = [dict(kind="story", text=s["text"], prompt=s.get("prompt"), search=s.get("search"),
+                   photo=s.get("photo"))
               for s in d["story"][:3]]
     qi = len(scenes)
     scenes.append(dict(kind="question", text=d["question"],
                        screen=d.get("question_screen") or d["question"],
-                       prompt=qv.get("prompt"), search=qv.get("search")))
+                       prompt=qv.get("prompt"), search=qv.get("search"), photo=qv.get("photo")))
     scenes.append(dict(kind="options",
                        text=" ".join(f"{spoken[i]}: {intros[i]} {o}.".replace("  ", " ")
                                      for i, o in enumerate(opts)),
@@ -424,7 +428,7 @@ def build_quiz(cfg: dict, d: dict) -> dict:
                        screen=scenes[-1]["screen"], same_visual=qi))
     scenes.append(dict(kind="answer", text=f"Doğru cevap {['bir', 'iki', 'üç'][ai]}: {opts[ai]}!",
                        answer=f"{nums[ai]}) {opts[ai]}", prompt=fv.get("prompt"),
-                       search=fv.get("search")))
+                       search=fv.get("search"), photo=fv.get("photo") or opts[ai]))
     scenes.append(dict(kind="fact", text=d["fact"], same_visual=len(scenes) - 1))
     title = d["title"]
     if "#shorts" not in title.lower():
