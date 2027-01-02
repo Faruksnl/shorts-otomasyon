@@ -1,0 +1,66 @@
+{
+  "_kaynaklar": [
+    "https://en.wikipedia.org/wiki/2000_UEFA_Cup_final (17 Mayıs 2000 Parken Kopenhag; 0-0 uzatmalar dahil; penaltılarla 4-1; Šuker direk, Vieira üst direk; son penaltı Popescu; Hagi kırmızı kart; ilk Türk Avrupa kupası)"
+  ],
+  "title": "Galatasaray'a UEFA Kupası'nı getiren son penaltıyı kim attı? #Shorts",
+  "description": "17 Mayıs 2000, Kopenhag. Galatasaray - Arsenal finali penaltılara kaldı. Kupayı getiren son vuruşu kim yaptı? #futbol #quiz #galatasaray #uefakupası #shorts",
+  "tags": [
+    "futbol",
+    "quiz",
+    "galatasaray",
+    "uefa kupası",
+    "2000",
+    "nostalji"
+  ],
+  "music_mood": "epik",
+  "story": [
+    {
+      "text": "17 Mayıs 2000, Kopenhag. Galatasaray ile Arsenal, UEFA Kupası finalinde uzatmalarda da golsüz kaldı.",
+      "prompt": "A European football final at night in a packed stadium with red and yellow flares, no logos, no readable text, photorealistic, vertical",
+      "search": "stadium flares",
+      "photo": "Parken Stadium"
+    },
+    {
+      "text": "Penaltılarda Arsenal'den Šuker direğe, Vieira üst direğe vurdu.",
+      "prompt": "A football hitting the crossbar during a penalty kick at night, no logos, no readable text, photorealistic, vertical",
+      "search": "penalty kick",
+      "photo": "Patrick Vieira"
+    }
+  ],
+  "question": "Galatasaray'a UEFA Kupası'nı getiren son penaltıyı kim attı?",
+  "question_screen": "UEFA Kupası'nı getiren son penaltıyı kim attı?",
+  "question_visual": {
+    "prompt": "A penalty spot with a ball on it, goalkeeper blurred in the background, night stadium, no logos, no readable text, photorealistic, vertical",
+    "search": "penalty spot"
+  },
+  "options": [
+    {
+      "name": "Gheorghe Hagi",
+      "intro": "Karpatların Maradonası"
+    },
+    {
+      "name": "Ümit Davala",
+      "intro": "sağ kanadın koşucusu"
+    },
+    {
+      "name": "Gheorghe Popescu",
+      "intro": "Hagi'nin Rumen takım arkadaşı"
+    }
+  ],
+  "answer_index": 2,
+  "fact": "Bu, bir Türk takımının kazandığı ilk Avrupa kupasıydı. Bildin mi? Yorumlara yaz!",
+  "fact_visual": {
+    "prompt": "A silver European trophy lifted under confetti in a night stadium, no logos, no readable text, photorealistic, vertical",
+    "search": "trophy confetti",
+    "photo": "Gheorghe Popescu"
+  },
+  "pronunciations": {
+    "Gheorghe Hagi": "Georgi Hagi",
+    "Hagi": "Hagi",
+    "Gheorghe Popescu": "Georgi Popesku",
+    "Arsenal": "Arsenal",
+    "Šuker": "Şuker",
+    "Vieira": "Viyeyra",
+    "Kopenhag": "Kopenhag"
+  }
+}

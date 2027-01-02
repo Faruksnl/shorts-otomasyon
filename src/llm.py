@@ -208,6 +208,7 @@ Bugün için 2 FARKLI quiz video fikri öner:
    pek bilinmeyen, şaşırtıcı ama doğrulanabilir bir futbol hikâyesi seç (farklı ülkeler,
    kadın futbolu, alt ligler, kurallar, taktik, stadyumlar, sıra dışı rekorlar...).
 
+{("BU VİDEO SAATİ İÇİN KONU TÜRÜ (iki fikir de buna uysun): " + os.environ["SLOT_HINT"]) if os.environ.get("SLOT_HINT", "").strip() and not os.environ.get("TOPIC_HINT", "").strip() else ""}
 {("BUGÜNE ÖZEL İSTEK (iki fikir de buna uysun, kaynak listesi uymuyorsa kendi bildiğin doğrulanabilir hikâyeleri kullan): " + os.environ["TOPIC_HINT"]) if os.environ.get("TOPIC_HINT", "").strip() else ""}
 KİTLE: {ch['audience']}
 İLGİ ÇEKİCİLİK: Fikir ilk bakışta "bunu bilmiyordum!" dedirtmeli. Bu kitle nostalji (90'lar ve
@@ -443,7 +444,7 @@ def build_quiz(cfg: dict, d: dict) -> dict:
                   prompt=qv.get("prompt"), search=qv.get("search"), photo=qv.get("photo"))
     if ch.get("question_first", True):
         # Video soruyla açılır (ilk 3 sn), ardından kısa CTA; hikâye soruyu destekler
-        cta = ch.get("hook_cta", "")
+        cta = d.get("hook_cta", ch.get("hook_cta", ""))
         if cta:
             qscene["text"] = f"{d['question']} {cta}"
         scenes = [qscene] + story

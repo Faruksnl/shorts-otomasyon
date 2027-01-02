@@ -349,7 +349,7 @@ def one_video(bot: Bot, cfg: dict, history: dict, args, fixed, slot: int) -> boo
     elif mode == "api":
         from . import youtube
         bot.send("⬆️ YouTube'a yükleniyor…")
-        when = publish_time(cfg, slot)
+        when = publish_time(cfg, (fixed or {}).get("publish_slot", slot))
         if when:
             meta["_publish_at"] = when.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         vid = youtube.upload(cfg, video, meta)
@@ -387,6 +387,10 @@ def main():
     try:
         fixed = fixed_quiz()
         count = 1 if fixed else int(cfg.get("schedule", {}).get("videos_per_day", 1))
+        # data/queue.json: {"YYYY-MM-DD": ["quizzes/a.json", ...]} -> o günün videoları sırayla bunlar
+        from zoneinfo import ZoneInfo
+        today = datetime.now(ZoneInfo("Europe/Istanbul")).strftime("%Y-%m-%d")
+        queued = [] if fixed else read_json(ROOT / "data" / "queue.json", {}).get(today, [])
         started = time.time()
         for slot in range(count):
             if slot and time.time() - started > 150 * 60:
@@ -394,7 +398,16 @@ def main():
                 break
             if slot:
                 bot.send(f"🎬 Bugünün {slot + 1}. videosu için fikirler geliyor…")
-            one_video(bot, cfg, history, args, fixed, slot)
+            item = fixed
+            hints = cfg.get("schedule", {}).get("slot_hints") or []
+            os.environ["SLOT_HINT"] = hints[slot] if slot < len(hints) else ""
+            if not fixed and slot < len(queued) and queued[slot]:
+                import json as _json
+                item = _json.loads((ROOT / queued[slot]).read_text(encoding="utf-8"))
+                os.environ["QUIZ_FILE"] = queued[slot]  # write_script hazır senaryoyu kullansın
+            elif not fixed:
+                os.environ.pop("QUIZ_FILE", None)
+            one_video(bot, cfg, history, args, item, slot)
     except Exception as e:  # noqa: BLE001
         traceback.print_exc()
         try:

@@ -1,0 +1,65 @@
+{
+  "_kaynaklar": [
+    "https://www.laliga.com/en-GB/news/arda-guler-laliga-ea-sports-goal-of-the-season-2025-26 (14 Mart 2026, Bernabéu, Real Madrid 4-1 Elche, 65 metreden fazla, LaLiga 2025/26 sezonun golü)",
+    "https://www.realmadrid.com/en-US/news/football/first-team/reports/cronica-real-madrid-elche-j28-liga-14-03-2026 (88. dakika, kendi yarı sahasından)"
+  ],
+  "publish_slot": 1,
+  "title": "Arda Güler'in kendi yarı sahasından attığı gol kaç metre? #Shorts",
+  "description": "14 Mart 2026, Bernabéu. Arda Güler kendi yarı sahasından Elche'ye gol attı. Sence kaç metreydi? #futbol #quiz #ardagüler #realmadrid #shorts",
+  "tags": [
+    "futbol",
+    "quiz",
+    "arda güler",
+    "real madrid",
+    "gol",
+    "laliga"
+  ],
+  "music_mood": "enerjik",
+  "question": "Arda Güler'in Elche'ye kendi yarı sahasından attığı gol kaç metreden geldi?",
+  "question_screen": "Arda'nın kendi yarı sahasından golü kaç metre?",
+  "question_visual": {
+    "prompt": "A young footballer in a white generic kit striking the ball from midfield in a huge night stadium, no logos, no readable text, photorealistic, vertical",
+    "search": "football long shot",
+    "photo": "Arda Güler"
+  },
+  "story": [
+    {
+      "text": "14 Mart 2026, Bernabéu. Real Madrid Elche'yi dört bir yenerken seksen sekizinci dakikada top Arda'ya geldi.",
+      "prompt": "A huge white stadium in Madrid at night full of fans, no logos, no readable text, photorealistic, vertical",
+      "search": "stadium night",
+      "photo": "Santiago Bernabéu Stadium"
+    },
+    {
+      "text": "Arda, topu kendi yarı sahasından kaleye gönderdi ve top ağlara gitti!",
+      "prompt": "A football flying over a goalkeeper into the net from very far, night stadium, no logos, no readable text, photorealistic, vertical",
+      "search": "football goal net"
+    }
+  ],
+  "options": [
+    {
+      "name": "Yaklaşık 30 metre",
+      "intro": "ceza sahası dışından"
+    },
+    {
+      "name": "65 metreden fazla",
+      "intro": "orta sahanın da gerisinden"
+    },
+    {
+      "name": "Yaklaşık 90 metre",
+      "intro": "neredeyse kendi kalesinden"
+    }
+  ],
+  "answer_index": 1,
+  "fact": "Bu gol LaLiga'da sezonun golü seçildi! Bildin mi? Yorumlara yaz!",
+  "fact_visual": {
+    "prompt": "A young footballer celebrating a stunning goal in a white generic kit, no logos, no readable text, photorealistic, vertical",
+    "search": "football celebration",
+    "photo": "Arda Güler Real Madrid"
+  },
+  "pronunciations": {
+    "Elche": "Elçe",
+    "Bernabéu": "Bernabeu",
+    "Real Madrid": "Real Madrid",
+    "LaLiga": "La Liga"
+  }
+}

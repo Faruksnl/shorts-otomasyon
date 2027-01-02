@@ -1,0 +1,60 @@
+{
+  "_kaynaklar": [
+    "https://en.wikipedia.org/wiki/UEFA_Euro_2008_Group_A (15 Haziran 2008 Türkiye 3-2 Çekya; Çekya 2-0 önde; Arda 75'; Čech'in hatası sonrası Nihat, 2 dk sonra Nihat; Volkan kırmızı kart, kaleye Tuncay; Türkiye çeyrek finalde)"
+  ],
+  "title": "Euro 2008: Çekya'ya 2 gol atıp bizi tura taşıyan kim? #Shorts",
+  "description": "15 Haziran 2008, Türkiye 0-2 geriden 3-2 kazandı. Son dakikalardaki iki golü kim attı? #futbol #quiz #euro2008 #milliyetakım #shorts",
+  "tags": [
+    "futbol",
+    "quiz",
+    "euro 2008",
+    "türkiye",
+    "milli takım",
+    "nostalji"
+  ],
+  "music_mood": "epik",
+  "story": [
+    {
+      "text": "15 Haziran 2008, Avrupa Şampiyonası. Çekya iki sıfır önde, Türkiye elenmenin eşiğinde.",
+      "prompt": "Turkish fans in red shirts with worried faces in a European stadium at night, no logos, no readable text, photorealistic, vertical",
+      "search": "football fans red",
+      "photo": "Turkey national football team"
+    },
+    {
+      "text": "Arda Turan farkı bire indirdi, sonra son dakikalarda iki gol daha geldi!",
+      "prompt": "A football player in red celebrating a goal with arms wide in a night stadium, no logos, no readable text, photorealistic, vertical",
+      "search": "football celebration",
+      "photo": "Arda Turan"
+    }
+  ],
+  "question": "Çekya'ya son dakikalarda iki gol atıp Türkiye'yi tura taşıyan kim?",
+  "question_screen": "Çekya maçında 2 gol atıp bizi tura taşıyan kim?",
+  "question_visual": {
+    "prompt": "A red football shirt silhouette celebrating under floodlights, no face visible, no logos, no readable text, photorealistic, vertical",
+    "search": "stadium night"
+  },
+  "options": [
+    {
+      "name": "Tuncay Şanlı",
+      "intro": "milli takımın çok yönlü forveti"
+    },
+    {
+      "name": "Nihat Kahveci",
+      "intro": "İspanya'da parlayan golcü"
+    },
+    {
+      "name": "Semih Şentürk",
+      "intro": "Fenerbahçe'nin süper yedeği"
+    }
+  ],
+  "answer_index": 1,
+  "fact": "Maçın sonunda Volkan kırmızı kart gördü, kaleye Tuncay geçti! Bildin mi? Yorumlara yaz!",
+  "fact_visual": {
+    "prompt": "An outfield player wearing goalkeeper gloves standing in goal, tense stadium, no logos, no readable text, photorealistic, vertical",
+    "search": "goalkeeper",
+    "photo": "Tuncay Şanlı"
+  },
+  "pronunciations": {
+    "Čech": "Çek"
+  }
+}

@@ -63,5 +63,6 @@
     "80 milyon €": "seksen milyon euro",
     "110 milyon €": "yüz on milyon euro",
     "120 milyon € ve üstü": "yüz yirmi milyon euro ve üstü"
-  }
+  },
+  "hook_cta": "Tahminini yorumlara yaz!"
 }

@@ -1,0 +1,61 @@
+{
+  "_kaynaklar": [
+    "https://en.wikipedia.org/wiki/Arda_G%C3%BCler (6 Temmuz 2023 Real Madrid, 6 yıllık sözleşme, Fenerbahçe'den, ilk ödeme 20 M€; 25 Şubat 2005 doğumlu; Gençlerbirliği 2014-2019, Fenerbahçe 2019'da 13 yaşında keşfetti)"
+  ],
+  "title": "Real Madrid, Arda Güler'i hangi kulüpten transfer etti? #Shorts",
+  "description": "Temmuz 2023'te Real Madrid genç bir Türk yıldızı kadrosuna kattı. Arda hangi kulüpten geldi, bildin mi? #futbol #quiz #ardagüler #realmadrid #shorts",
+  "tags": [
+    "futbol",
+    "quiz",
+    "arda güler",
+    "real madrid",
+    "transfer",
+    "milli takım"
+  ],
+  "music_mood": "enerjik",
+  "story": [
+    {
+      "text": "Temmuz 2023'te Real Madrid, on sekiz yaşındaki bir Türk yeteneği altı yıllık sözleşmeyle kadrosuna kattı.",
+      "prompt": "A huge white stadium in Madrid at night with fans, no logos, no readable text, photorealistic, vertical",
+      "search": "stadium night",
+      "photo": "Santiago Bernabéu Stadium"
+    },
+    {
+      "text": "Eski kulübüne ilk etapta yirmi milyon euro ödendi.",
+      "prompt": "Stacks of euro banknotes next to a football and a signed contract, dramatic light, no logos, no readable text, photorealistic, vertical",
+      "search": "money football"
+    }
+  ],
+  "hook_cta": "Bilirsen yorumlara yaz!",
+  "question": "Real Madrid, Arda Güler'i hangi kulüpten transfer etti?",
+  "question_screen": "Real Madrid, Arda'yı hangi kulüpten aldı?",
+  "question_visual": {
+    "prompt": "A young footballer in a white generic kit dribbling, no logos, no readable text, photorealistic, vertical",
+    "search": "football dribbling",
+    "photo": "Arda Güler"
+  },
+  "options": [
+    {
+      "name": "Fenerbahçe",
+      "intro": "Kadıköy'ün sarı-lacivertlileri"
+    },
+    {
+      "name": "Galatasaray",
+      "intro": "Avrupa fatihi sarı-kırmızılılar"
+    },
+    {
+      "name": "Gençlerbirliği",
+      "intro": "Ankara'nın köklü kulübü"
+    }
+  ],
+  "answer_index": 0,
+  "fact": "Arda Gençlerbirliği'nde başladı, Fenerbahçe onu on üç yaşında keşfetti. Bildin mi? Yorumlara yaz!",
+  "fact_visual": {
+    "prompt": "A yellow and navy stadium full of fans at night, no logos, no readable text, photorealistic, vertical",
+    "search": "stadium fans",
+    "photo": "Şükrü Saracoğlu Stadium"
+  },
+  "pronunciations": {
+    "Real Madrid": "Real Madrid"
+  }
+}

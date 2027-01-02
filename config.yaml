@@ -88,10 +88,14 @@ schedule:
   # Onaylanan videoların yayın saatleri (İstanbul). Boş liste = onaylanınca hemen yayınla.
   # Saat geçmişse video hemen yayınlanır. Örnek: ["12:30", "20:00"]
   publish_times: ["11:30", "20:30"]
+  # Otomatik fikir seçiminde her saat için konu türü
+  slot_hints:
+    - "GÜNCEL: son günlerin haberlerinden bir milli takım yıldızı ya da büyük transfer hikâyesi"
+    - "NOSTALJİ: 35 yaş üstü izleyicinin hatırladığı büyük bir maç, an ya da yıldız (90'lar-2000'ler, milli takım, Avrupa kupaları)"
   timezone: "Europe/Istanbul"
 
 approval:
-  clip_wait_minutes: 10      # senaryo onayından sonra maç klibi göndermen için bekleme (0 = sorma)
+  clip_wait_minutes: 0       # >0 olursa senaryo onayından sonra Telegram'dan maç klibi istenir (kapalı)
   topic_wait_minutes: 180    # konu seçimi için bekleme süresi
   script_approval: true      # video hazırlanmadan önce senaryoyu Telegram'da onayla
   script_wait_minutes: 120   # senaryo onayı için bekleme süresi
