@@ -66,6 +66,13 @@ visuals:
   # Sahnede "photo" alanı varsa (oyuncu/stadyum/maç adı) önce Wikimedia Commons'tan GERÇEK,
   # ücretsiz lisanslı fotoğraf aranır; atıflar video açıklamasına otomatik eklenir.
   real_photos: true
+  # Gerçek maç görüntüsü: sadece hak sahibinin serbest lisansla paylaştığı klipler (Commons).
+  # Soru kartının (ve şıkların/sayaç) arkasında oynar. Atıflar açıklamaya otomatik eklenir.
+  footage:
+    enabled: true
+    scene_kinds: ["question"]
+    queries: ["Haftanın En İyi Golü Süper Lig", "beIN SPORTS Türkiye"]
+    trusted_authors: ["beIN SPORTS Türkiye"]
   # Stok klipler artık önce denenmiyor (hep aynı popüler klipler geliyordu); sadece yedek.
   stock_first_kinds: []
   # Bu etiketleri taşıyan stok klipler asla kullanılmaz

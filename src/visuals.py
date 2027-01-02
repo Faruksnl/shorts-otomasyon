@@ -270,6 +270,54 @@ class Commons:
         raise RuntimeError(f"Commons'ta uygun lisanslı fotoğraf yok: {query}")
 
 
+class Footage:
+    """Sahibinin yeniden kullanıma açtığı GERÇEK maç görüntüleri (Wikimedia Commons).
+    Sadece güvenilir yükleyiciler: yayın hakkı sahibi kurumlar (ör. beIN SPORTS Türkiye'nin
+    CC BY lisanslı 'Haftanın En İyi Golü' klipleri) ya da tribünden kendi çekimi ('Own work')."""
+    API = Commons.API
+    UA = Commons.UA
+
+    def __init__(self, rng, trusted, queries, used=()):
+        self.rng, self.trusted, self.queries = rng, [t.lower() for t in trusted], queries
+        self.used = set(used)
+
+    def candidates(self):
+        import re
+        out = []
+        for q in self.queries:
+            r = requests.get(self.API, headers=self.UA, timeout=30, params={
+                "action": "query", "format": "json", "generator": "search",
+                "gsrsearch": f"{q} filetype:video", "gsrnamespace": 6, "gsrlimit": 50,
+                "prop": "imageinfo", "iiprop": "url|size|extmetadata"})
+            for p in r.json().get("query", {}).get("pages", {}).values():
+                ii = (p.get("imageinfo") or [{}])[0]
+                m = ii.get("extmetadata", {})
+                clean = lambda k: re.sub("<[^>]+>", "", m.get(k, {}).get("value", "")).strip()  # noqa: E731
+                lic, artist, credit = clean("LicenseShortName"), clean("Artist"), clean("Credit")
+                if not any(f in lic.lower() for f in _FREE):
+                    continue
+                if not (any(t in artist.lower() for t in self.trusted) or "own work" in credit.lower()):
+                    continue  # hak sahibi olduğu doğrulanamayan yeniden yüklemeler kullanılmaz
+                dur = float(ii.get("duration") or 0)
+                if ii.get("width", 0) < 640 or not 6 <= dur <= 300 or p["title"] in self.used:
+                    continue
+                out.append((p["title"], ii["url"], lic, artist))
+        return out
+
+    def fetch(self, dest: Path):
+        cands = self.candidates()
+        if not cands:
+            raise RuntimeError("Uygun lisanslı maç görüntüsü bulunamadı")
+        title, url, lic, artist = self.rng.choice(cands)
+        out = dest.with_suffix(Path(url).suffix or ".webm")
+        data = requests.get(url, headers=self.UA, timeout=180)
+        data.raise_for_status()
+        out.write_bytes(data.content)
+        NEW_STOCK.append(title)
+        CREDITS.append(f"Video: {title.removeprefix('File:')} - {artist[:50]} ({lic}), Wikimedia Commons")
+        return "video", out
+
+
 def _query(src, sc: dict, attempt: int) -> str:
     """AI kaynaklarına detaylı prompt, stok sitelere kısa arama terimi verilir."""
     if isinstance(src, (Cloudflare, Pollinations)):
@@ -309,6 +357,10 @@ def fetch_all(cfg: dict, scenes: list, outdir: Path, seed: int, used_stock=()) -
                            make(vc["fallback"]) if vc.get("fallback") else None) if s]
 
     commons = make("commons") if vc.get("real_photos", True) else None
+    fc = vc.get("footage") or {}
+    footage = Footage(rng, fc.get("trusted_authors", []), fc.get("queries", []), used_stock) \
+        if fc.get("enabled") else None
+    footage_kinds = set(fc.get("scene_kinds", ["question"]))
     # Bu sahne türlerinde önce hareketli stok klip denenir (ör. hikâye sahneleri)
     stock_first = set(vc.get("stock_first_kinds", []))
     results = []
@@ -319,8 +371,14 @@ def fetch_all(cfg: dict, scenes: list, outdir: Path, seed: int, used_stock=()) -
             log(f"Sahne {i+1}: önceki görsel kullanılıyor")
             continue
         item = None
+        # soru kartı sahnesinin arka planı: izinli gerçek maç görüntüsü
+        if footage and sc.get("kind") in footage_kinds:
+            try:
+                item = footage.fetch(dest)
+            except Exception as e:  # noqa: BLE001
+                log(f"Sahne {i+1} maç görüntüsü alınamadı:", e)
         # gerçek fotoğraf istenen sahnelerde önce Wikimedia Commons denenir
-        if sc.get("photo") and commons:
+        if not item and sc.get("photo") and commons:
             for q in [sc["photo"]] + ([" ".join(sc["photo"].split()[:2])] if len(sc["photo"].split()) > 2 else []):
                 try:
                     item = commons.fetch(q, dest)
