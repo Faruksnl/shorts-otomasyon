@@ -305,11 +305,11 @@ class Footage:
         return out
 
     def fetch(self, dest: Path):
-        cands = self.candidates()
+        cands = self.candidates() or (time.sleep(3) or self.candidates())
         if not cands:
             raise RuntimeError("Uygun lisanslı maç görüntüsü bulunamadı")
         title, url, lic, artist = self.rng.choice(cands)
-        out = dest.with_suffix(Path(url).suffix or ".webm")
+        out = dest.with_suffix(Path(urllib.parse.urlparse(url).path).suffix or ".webm")
         data = requests.get(url, headers=self.UA, timeout=180)
         data.raise_for_status()
         out.write_bytes(data.content)

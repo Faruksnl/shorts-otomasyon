@@ -2,7 +2,7 @@ import random
 from pathlib import Path
 from src import visuals
 f = visuals.Footage(random.Random(2), ["beIN SPORTS Türkiye"], ["Haftanın En İyi Golü Süper Lig", "beIN SPORTS Türkiye"])
-c = f.candidates()
+c = f.candidates() or f.candidates()
 print("ADAY SAYISI:", len(c))
 for t in c[:15]:
     print(" -", t[0][5:95], "|", t[2], "|", t[3])
