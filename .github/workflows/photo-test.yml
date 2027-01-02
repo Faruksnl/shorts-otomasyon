@@ -11,3 +11,4 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - run: python -m tests.photo_test
+      - run: python -m tests.video_search
