@@ -1,0 +1,32 @@
+{
+  "_kaynaklar": [
+    "https://en.wikipedia.org/wiki/Miroslav_Klose (8 Temmuz 2014 yarı final, Almanya 7-1 Brezilya, 23. dk 16. Dünya Kupası golü, Ronaldo'nun 15 gollük rekorunu geçti; rekoru 12 yıl tuttu, 2026'da Messi ve Mbappé geçti; 'Salto-Klose')"
+  ],
+  "title": "7-1'lik maçta Dünya Kupası gol rekorunu kıran Alman kim? #Shorts",
+  "description": "8 Temmuz 2014, Brezilya 1-7 Almanya. O gece bir forvet Dünya Kupası tarihine geçti. Bildin mi? #futbol #quiz #dünyakupası #almanya #shorts",
+  "tags": ["futbol", "quiz", "dünya kupası", "almanya", "brezilya", "rekor"],
+  "music_mood": "epik",
+  "story": [
+    {"text": "8 Temmuz 2014, Dünya Kupası yarı finali. Ev sahibi Brezilya, Almanya karşısında.",
+     "prompt": "A massive World Cup semi-final stadium at night packed with yellow-shirted fans, tense atmosphere, no logos, no text, photorealistic, vertical",
+     "search": "stadium crowd yellow"},
+    {"text": "Maç, Almanya'nın yedi bir kazandığı inanılmaz bir skorla bitti.",
+     "prompt": "Shocked football fans in yellow shirts holding their heads in disbelief in the stands, no logos, no text, photorealistic, vertical",
+     "search": "sad football fans"},
+    {"text": "Ama o gece bir Alman forvet, Brezilyalı Ronaldo'nun on beş gollük rekorunu da geçti!",
+     "prompt": "A striker in a generic white kit scoring from close range as the ball hits the net, dramatic night lighting, no logos, photorealistic, vertical",
+     "search": "football goal net"}
+  ],
+  "question": "Dünya Kupası'ndaki on altıncı golünü atıp rekoru kıran kim?",
+  "question_screen": "7-1'lik maçta rekoru kıran Alman kim?",
+  "question_visual": {"prompt": "A white football shirt silhouette celebrating in front of a night stadium crowd, no name, no number, no logos, photorealistic, vertical", "search": "football celebration night"},
+  "options": [
+    {"name": "Thomas Müller", "intro": "boşlukları avlayan gol makinesi"},
+    {"name": "Miroslav Klose", "intro": "takla atarak gol sevinci yapan"},
+    {"name": "Toni Kroos", "intro": "orta sahanın pas ustası"}
+  ],
+  "answer_index": 1,
+  "fact": "Klose'nin rekoru tam on iki yıl sürdü, 2026'da Messi ve Mbappé geçti. Bildin mi? Yorumlara yaz!",
+  "fact_visual": {"prompt": "A golden World Cup style trophy on a pedestal under spotlights in an empty stadium, no logos, no text, photorealistic, vertical", "search": "golden trophy", "photo": "Miroslav Klose"},
+  "pronunciations": {"Miroslav Klose": "Miroslav Kloze", "Klose": "Kloze", "Thomas Müller": "Tomas Müller", "Toni Kroos": "Toni Kros", "Mbappé": "Embape", "Messi": "Mesi"}
+}
