@@ -441,10 +441,20 @@ def build_quiz(cfg: dict, d: dict) -> dict:
                        banner=ch.get("think_text", "Düşünmek için 5 saniyen var!")))
     scenes.append(dict(kind="countdown", text="", options=scenes[-1]["options"],
                        screen=scenes[-1]["screen"], same_visual=qi))
+    if d.get("poll"):
+        # tahmin sorusu: doğru cevap yok, izleyiciden yorum istenir
+        pv = d.get("poll_visual", {})
+        scenes.append(dict(kind="fact", text=d["fact"], prompt=pv.get("prompt"),
+                           search=pv.get("search"), photo=pv.get("photo")))
+        return _finish_quiz(d, scenes)
     scenes.append(dict(kind="answer", text=f"Doğru cevap {['bir', 'iki', 'üç'][ai]}: {opts[ai]}!",
                        answer=f"{nums[ai]}) {opts[ai]}", prompt=fv.get("prompt"),
                        search=fv.get("search"), photo=fv.get("photo") or opts[ai]))
     scenes.append(dict(kind="fact", text=d["fact"], same_visual=len(scenes) - 1))
+    return _finish_quiz(d, scenes)
+
+
+def _finish_quiz(d: dict, scenes: list) -> dict:
     title = d["title"]
     if "#shorts" not in title.lower():
         title = (title[:90] + " #Shorts").strip()

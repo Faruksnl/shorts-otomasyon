@@ -33,11 +33,24 @@ def choose_topic(bot: Bot, cfg: dict, history: dict):
     cutoff = (_dt.date.today() - _dt.timedelta(days=14)).isoformat()
     recent_people = [p for e in history.get("offered", []) if e.get("date", "") >= cutoff
                      for p in e.get("people", [])]
+    pool = []  # doğrulamadan geçen fikirler birikir
     for _ in range(4):
-        past = history["topics"] + [e["title"] for e in history.get("offered", [])]
-        opts = llm.topic_options(cfg, past, recent_people, news, today)
-        if len(opts) < 2:
-            continue
+        tries = 0
+        while len(pool) < 2 and tries < 5:
+            tries += 1
+            past = (history["topics"] + [e["title"] for e in history.get("offered", [])]
+                    + [o["title"] for o in pool])
+            try:
+                for o in llm.topic_options(cfg, past, recent_people, news, today):
+                    if o["title"] not in [x["title"] for x in pool]:
+                        pool.append(o)
+            except Exception as e:  # noqa: BLE001
+                log("Fikir üretilemedi:", e)
+        if not pool:
+            bot.send("⚠️ Bugün doğruluk kontrolünden geçen fikir bulunamadı. "
+                     "İstediğin bir konu varsa bana yaz, onu hazırlayayım.")
+            return None
+        opts, pool = pool[:2], pool[2:]
         for o in opts:
             history.setdefault("offered", []).append(
                 {"date": _dt.date.today().isoformat(), "title": o["title"], "people": o["people"]})
@@ -49,11 +62,12 @@ def choose_topic(bot: Bot, cfg: dict, history: dict):
             text += f"<b>{label})</b> {esc(o['title'])}\n<i>{esc(o['pitch'])}</i>\n\n"
         text += "Hangisini hazırlayayım?"
         msg = bot.send(text, buttons=[
-            [{"text": "🅰️ A", "callback_data": "A"}, {"text": "🅱️ B", "callback_data": "B"}],
+            [{"text": ('🅰️ A' if i == 0 else '🅱️ B'),
+              "callback_data": "AB"[i]} for i in range(len(opts))],
             [{"text": "🔄 Başka fikirler", "callback_data": "new"},
              {"text": "⏭ Bugün atla", "callback_data": "skip"}],
         ])
-        choice = bot.wait_choice(msg["message_id"], {"A", "B", "new", "skip"},
+        choice = bot.wait_choice(msg["message_id"], set("AB"[:len(opts)]) | {"new", "skip"},
                                  cfg["approval"]["topic_wait_minutes"])
         if choice is None:
             bot.send("⌛ Süre doldu, bugün video hazırlamıyorum. Yarın 09:00'da görüşürüz.")
