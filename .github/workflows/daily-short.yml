@@ -57,7 +57,7 @@ jobs:
   short:
     needs: gate
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 355
     concurrency:
       group: daily-short
       # Yeni çalıştırma başlatılırsa, onay bekleyen eski çalıştırma iptal edilir

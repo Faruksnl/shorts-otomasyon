@@ -15,7 +15,13 @@ channel:
   # "anlatim": serbest anlatım (aşağıdaki structure metnine göre)
   format: "quiz"
   # Seçeneklerden sonra 2 sn bekleme + 3-2-1 sayacı = toplam 5 sn düşünme süresi
-  think_text: "Düşünmek için 5 saniyen var!"
+  think_text: "3 saniyen var!"
+  # Sayaçtan önce ekstra sessiz düşünme süresi (0 = yok, sadece 3-2-1)
+  think_seconds: 0
+  # Video soruyla açılır; sorudan hemen sonra söylenen kısa çağrı (CTA)
+  question_first: true
+  hook_cta: "Bilirsen yorumlara yaz!"
+  max_story_sentences: 2
   # Bu isimler konu, hikâye, soru, seçenek, başlık ve açıklamada KESİNLİKLE geçmez.
   # Kod Türkçe harf farklarını (Şükür/Sukur) ve ekleri (Şükür'ün) de yakalar; geçerse senaryo yeniden yazılır.
   banned_names: ["Hakan Şükür", "Arif Erdem"]
@@ -38,7 +44,7 @@ video:
   fps: 30
   scenes: 5                 # sahne sayısı (her sahne 1 cümle + 1 görsel)
   target_seconds: 25        # hedef konuşma süresi
-  max_seconds: 50           # videonun üst sınırı (quiz: hikâye+betimlemeler+düşünme+sayaç)
+  max_seconds: 35           # videonun üst sınırı (quiz: hikâye+betimlemeler+düşünme+sayaç)
   # Seçilen ses: Andrew (çok dilli, Türkçeyi doğal tonlamayla okuyor)
   # alternatifler: en-US-AvaMultilingualNeural, en-US-EmmaMultilingualNeural, tr-TR-AhmetNeural
   voice: "en-US-AndrewMultilingualNeural"
@@ -73,6 +79,14 @@ llm:
   models: ["gemini-flash-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite"]
   # Gemini çalışmazsa Groq ücretsiz katmanı (GROQ_API_KEY secret'ı tanımlıysa)
   groq_models: ["openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b"]
+
+schedule:
+  # Günde kaç video (aynı sabah çalıştırmasında sırayla hazırlanır)
+  videos_per_day: 2
+  # Onaylanan videoların yayın saatleri (İstanbul). Boş liste = onaylanınca hemen yayınla.
+  # Saat geçmişse video hemen yayınlanır. Örnek: ["12:30", "20:00"]
+  publish_times: []
+  timezone: "Europe/Istanbul"
 
 approval:
   topic_wait_minutes: 180    # konu seçimi için bekleme süresi

@@ -143,7 +143,8 @@ def _overlays(sc: dict, voice_dur: float, dur: float, w: int, h: int, i: int,
     if kind == "countdown":
         step = min(1.0, dur / 3)
         return [(_card_png(p(f"c{n}"), w, h, "", sc.get("screen", ""), sc.get("options", []),
-                           number=str(n)), k * step, dur if n == 1 else (k + 1) * step)
+                           number=str(n), banner=sc.get("banner", "")),
+                 k * step, dur if n == 1 else (k + 1) * step)
                 for k, n in enumerate((3, 2, 1))]
     if kind == "answer":
         return [(_card_png(p("a"), w, h, "DOĞRU CEVAP", "", [sc["answer"]], highlight=0), 0, dur)]

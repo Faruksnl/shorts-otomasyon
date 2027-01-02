@@ -209,6 +209,11 @@ Bugün için 2 FARKLI quiz video fikri öner:
    kadın futbolu, alt ligler, kurallar, taktik, stadyumlar, sıra dışı rekorlar...).
 
 {("BUGÜNE ÖZEL İSTEK (iki fikir de buna uysun, kaynak listesi uymuyorsa kendi bildiğin doğrulanabilir hikâyeleri kullan): " + os.environ["TOPIC_HINT"]) if os.environ.get("TOPIC_HINT", "").strip() else ""}
+İLGİ ÇEKİCİLİK: Fikir ilk bakışta "bunu bilmiyordum!" dedirtmeli. Tercih sırası:
+(a) bugün/dün konuşulan büyük transfer, rekor, skandal olmayan ama şok edici an, büyük kulüp
+veya süperstar içeren haber; (b) inanılmaz rekorlar, imkânsız görünen goller, tarihi geri
+dönüşler, sıra dışı kurallar. Sıkıcı/bilinmeyen alt lig oyuncuları, doğum günü, sıradan maç
+sonuçları, robotlar gibi futbol dışı konular ÖNERME. Başlık bir soru ve sayı/isim içersin.
 Klişe ve çok işlenmiş hikâyelerden KAÇIN. Şu isimleri/olayları ana konu YAPMA (seçeneklerde
 de kullanma): {", ".join(banned) or "-"}
 Daha önce önerilen/işlenen konuları TEKRARLAMA:
@@ -336,7 +341,9 @@ YASAK İSİMLER: {", ".join(ch.get("banned_names") or []) or "-"}. Bu isimler hi
 seçeneklerde, açıklamada, başlıkta, HİÇBİR YERDE geçmeyecek.
 
 Video tam olarak şu akışta olacak (toplam en fazla {v.get('max_seconds', 30)} saniye, yaklaşık 100 kelime):
-1) story: 2-3 KISA cümlelik merak uyandıran hikâye girişi. Hikâye TEK bir olay/rekor/kişi
+(Video SORUYLA açılır; hikâye sorudan sonra gelir ve soruyu merak ettirerek destekler.
+TOPLAM video 30-35 saniye olmalı: hikâye + soru + betimlemeler + bilgi toplam en fazla 65 kelime.)
+1) story: EN FAZLA 2 KISA cümlelik, şaşırtıcı bir detayla merak uyandıran hikâye (toplam en fazla 28 kelime). Hikâye TEK bir olay/rekor/kişi
    etrafında dönmeli, her cümle bir öncekinin devamı olmalı (kopuk, genel cümleler yok).
    Bağlamı kur, gerilimi artır, son cümle cevabı vermeden soruya bağlansın.
    Hikâyede doğru cevabın adı/soyadı/takma adı KESİNLİKLE geçmesin, gizem korunmalı.
@@ -347,13 +354,13 @@ Video tam olarak şu akışta olacak (toplam en fazla {v.get('max_seconds', 30)}
    hâli (en fazla 55 karakter).
 3) options: 3 seçenek. Her biri için:
    - name: ekranda yazacak kısa isim (en fazla 22 karakter), ör. "Mauro Icardi"
-   - intro: seslendirmede ismin ÖNÜNDE okunacak kısa, renkli betimleme (3-7 kelime), ör.
+   - intro: seslendirmede ismin ÖNÜNDE okunacak kısa, renkli betimleme (2-5 kelime), ör.
      "özel hayatıyla gündeme gelen", "Karpatların Maradonası", "bin gol rekorunu kıran efsane".
      Betimleme cevabı ele vermemeli, ama izleyiciyi gülümsetmeli/merakta bırakmalı.
    Biri kesin doğru, diğerleri inandırıcı olsun.
 4) (sayaç kod tarafından eklenir)
 5) answer_index: doğru seçeneğin sırası (0, 1 veya 2).
-6) fact: cevapla ilgili 1 kısa ilginç bilgi + "Bildin mi? Yorumlara yaz!" (en fazla 18 kelime).
+6) fact: cevapla ilgili 1 kısa şaşırtıcı bilgi + "Bildin mi? Yorumlara yaz!" (en fazla 14 kelime).
 
 pronunciations: metinde geçen TÜM yabancı özel isimlerin (oyuncu, kulüp, şehir, ülke) ve
 kısaltmaların Türkçe seslendirme motorunun doğru okuyacağı şekilde Türkçe harflerle yazılmış
@@ -424,23 +431,35 @@ def build_quiz(cfg: dict, d: dict) -> dict:
     ai = int(d.get("answer_index", 0))
     ai = ai if 0 <= ai < len(opts) else 0
     qv, fv = d.get("question_visual", {}), d.get("fact_visual", {})
-    scenes = [dict(kind="story", text=s["text"], prompt=s.get("prompt"), search=s.get("search"),
-                   photo=s.get("photo"))
-              for s in d["story"][:3]]
-    qi = len(scenes)
-    scenes.append(dict(kind="question", text=d["question"],
-                       screen=d.get("question_screen") or d["question"],
-                       prompt=qv.get("prompt"), search=qv.get("search"), photo=qv.get("photo")))
+    story = [dict(kind="story", text=s["text"], prompt=s.get("prompt"), search=s.get("search"),
+                  photo=s.get("photo"))
+             for s in d["story"][:ch.get("max_story_sentences", 3)]]
+    qscene = dict(kind="question", text=d["question"],
+                  screen=d.get("question_screen") or d["question"],
+                  prompt=qv.get("prompt"), search=qv.get("search"), photo=qv.get("photo"))
+    if ch.get("question_first", True):
+        # Video soruyla açılır (ilk 3 sn), ardından kısa CTA; hikâye soruyu destekler
+        cta = ch.get("hook_cta", "")
+        if cta:
+            qscene["text"] = f"{d['question']} {cta}"
+        scenes = [qscene] + story
+        qi = 0
+    else:
+        scenes = story + [qscene]
+        qi = len(story)
     scenes.append(dict(kind="options",
                        text=" ".join(f"{spoken[i]}: {intros[i]} {o}.".replace("  ", " ")
                                      for i, o in enumerate(opts)),
                        options=[f"{nums[i]}) {o}" for i, o in enumerate(opts)],
                        screen=d.get("question_screen") or d["question"], same_visual=qi))
-    scenes.append(dict(kind="think", text="", options=scenes[-1]["options"],
-                       screen=scenes[-1]["screen"], same_visual=qi,
-                       banner=ch.get("think_text", "Düşünmek için 5 saniyen var!")))
+    think_s = ch.get("think_seconds", 2)
+    if think_s:
+        scenes.append(dict(kind="think", text="", options=scenes[-1]["options"],
+                           screen=scenes[-1]["screen"], same_visual=qi, seconds=think_s,
+                           banner=ch.get("think_text", "Düşünmek için 5 saniyen var!")))
     scenes.append(dict(kind="countdown", text="", options=scenes[-1]["options"],
-                       screen=scenes[-1]["screen"], same_visual=qi))
+                       screen=scenes[-1]["screen"], same_visual=qi,
+                       banner="" if think_s else ch.get("think_text", "")))
     if d.get("poll"):
         # tahmin sorusu: doğru cevap yok, izleyiciden yorum istenir
         pv = d.get("poll_visual", {})
@@ -638,8 +657,8 @@ Kontrol listesi:
 3. SORU-CEVAP: Sorunun tek bir doğru cevabı olmalı ve answer_index o seçeneği göstermeli.
    Diğer seçenekler yanlış ama inandırıcı olmalı. intro betimlemeleri cevabı ele vermemeli.
 4. TÜRKÇE: Doğal, akıcı, konuşma diline uygun, kısa cümleler. Çeviri kokan ifade olmasın.
-   UZUNLUK: story toplam en fazla 55 kelime, question en fazla 15, her intro en fazla 7,
-   fact en fazla 18 kelime. Metni UZATMA; gerekirse kısalt.
+   UZUNLUK: story en fazla 2 cümle ve 28 kelime, question en fazla 12, her intro en fazla 5,
+   fact en fazla 14 kelime. Metni UZATMA; gerekirse kısalt.
 5. CEVAP SIZDIRMA YASAK: story cümleleri, question ve question_screen doğru cevabın adını,
    soyadını, takma adını ya da cevabı doğrudan ele veren detayı (ör. "ilk kırmızı kartı X
    gördü") ASLA içermemeli. Hikâye gizemi kurar, cevabı sadece answer ve fact söyler.

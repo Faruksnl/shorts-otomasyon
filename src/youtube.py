@@ -31,6 +31,10 @@ def upload(cfg: dict, video: Path, meta: dict) -> str:
               "selfDeclaredMadeForKids": bool(yc.get("made_for_kids", False))}
     if yc.get("contains_synthetic_media"):
         status["containsSyntheticMedia"] = True
+    if meta.get("_publish_at"):
+        # zamanlanmış yayın: YouTube, publishAt için videonun 'private' yüklenmesini şart koşar
+        status["privacyStatus"] = "private"
+        status["publishAt"] = meta["_publish_at"]
     body = {
         "snippet": {
             "title": meta["title"][:100],

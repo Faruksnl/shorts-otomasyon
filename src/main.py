@@ -13,7 +13,7 @@ import shutil
 import sys
 import time
 import traceback
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from . import llm, montage, music, sources, tts, visuals
 from .common import ROOT, WORK, load_config, log, media_duration, read_json, write_json
@@ -70,8 +70,7 @@ def choose_topic(bot: Bot, cfg: dict, history: dict):
         choice = bot.wait_choice(msg["message_id"], set("AB"[:len(opts)]) | {"new", "skip"},
                                  cfg["approval"]["topic_wait_minutes"])
         if choice is None:
-            bot.send("⌛ Süre doldu, bugün video hazırlamıyorum. Yarın 09:00'da görüşürüz.")
-            return None
+            return None  # cevap gelmedi: sessizce bitir (kullanıcı mesaj istemiyor)
         if choice == "skip":
             bot.send("👍 Tamam, bugün atlıyoruz.")
             return None
@@ -185,7 +184,6 @@ def approve_script(bot: Bot, cfg: dict, topic: dict):
         if choice == "ok":
             return meta
         if choice is None:
-            bot.send("⌛ Senaryo onayı süresi doldu, bugün video hazırlamıyorum.")
             return None
         if choice == "cancel":
             bot.send("🗑 İptal edildi.")
@@ -244,6 +242,109 @@ def send_for_manual_upload(bot: Bot, video, meta: dict):
              "<b>Evet</b> de.")
 
 
+def publish_time(cfg: dict, slot: int):
+    """Ayarlardaki yayın saatlerinden bu videonun saatini döner (İstanbul saati).
+    Saat geçmişse None (hemen yayınla)."""
+    from zoneinfo import ZoneInfo
+    times = cfg.get("schedule", {}).get("publish_times") or []
+    if slot >= len(times):
+        return None
+    tz = ZoneInfo(cfg.get("schedule", {}).get("timezone", "Europe/Istanbul"))
+    now = datetime.now(tz)
+    hh, mm = map(int, str(times[slot]).split(":"))
+    when = now.replace(hour=hh, minute=mm, second=0, microsecond=0)
+    return when if when > now + timedelta(minutes=20) else None
+
+
+def one_video(bot: Bot, cfg: dict, history: dict, args, fixed, slot: int) -> bool:
+    """Bir video: fikir -> senaryo onayı -> video onayı -> yükleme. Yayınlandıysa True."""
+    topic = ({"title": fixed["title"].replace(" #Shorts", ""), "pitch": "", "people": []}
+             if fixed else choose_topic(bot, cfg, history))
+    if not topic:
+        return False
+    bot.send(f"✍️ <b>{esc(topic['title'])}</b> için senaryo yazılıyor ve denetleniyor…")
+    meta = approve_script(bot, cfg, topic)
+    if not meta:
+        return False
+    bot.send("🎬 Senaryo onaylandı. Seslendirme, görseller ve montaj birkaç dakika sürer…")
+
+    seed = int(time.time())
+    meta, video, track, credit = produce(cfg, topic, seed, meta=meta)
+    regen = 0
+    while True:
+        dur = media_duration(video)
+        caption = (f"<b>{esc(meta['title'])}</b>\n\n{esc(meta['description'])}\n\n"
+                   f"🎵 {esc(track.stem) if track else 'müzik yok'} · ⏱ {dur:.0f} sn")
+        if meta.get("_voice_used") and meta["_voice_used"] != cfg["video"]["voice"]:
+            caption += (f"\n⚠️ Ana ses o an çalışmadı, yedek ses kullanıldı: "
+                        f"{esc(meta['_voice_used'].split('-')[2])}")
+        buttons = [[{"text": "✅ Yayınla", "callback_data": "publish"}]]
+        if regen < cfg["approval"]["max_regenerations"]:
+            buttons.append([{"text": "🖼 Görselleri yenile", "callback_data": "visuals"},
+                            {"text": "📝 Yeni senaryo", "callback_data": "script"}])
+        buttons.append([{"text": "❌ İptal", "callback_data": "cancel"}])
+        msg = bot.send_video(video, caption, buttons, cfg["video"]["width"],
+                             cfg["video"]["height"], dur)
+        choice = bot.wait_choice(msg["message_id"], {"publish", "visuals", "script", "cancel"},
+                                 cfg["approval"]["video_wait_minutes"])
+        if choice is None:
+            return False
+        if choice == "cancel":
+            bot.send("🗑 İptal edildi, video yayınlanmadı.")
+            return False
+        if choice == "publish":
+            break
+        regen += 1
+        seed += 1
+        if choice == "script":
+            new_meta = approve_script(bot, cfg, topic)
+            if not new_meta:
+                return False
+            meta = new_meta
+        bot.send("🔄 Yeniden hazırlıyorum…")
+        meta, video, track, credit = produce(cfg, topic, seed, meta=meta)
+
+    description = meta["description"]
+    if credit:
+        description += f"\n\n🎵 Müzik: {credit}"
+    if meta.get("_photo_credits"):
+        description += "\n\n📷 Fotoğraflar (Wikimedia Commons):\n" + "\n".join(
+            f"• {c}" for c in meta["_photo_credits"])
+    meta["description"] = description
+
+    mode = cfg["youtube"].get("mode", "manual")
+    if os.environ.get("UPLOAD_MODE") in ("manual", "api"):
+        mode = os.environ["UPLOAD_MODE"]
+    if args.no_upload:
+        bot.send("🧪 Test modu: video YouTube'a <b>yüklenmedi</b>.")
+    elif mode == "api":
+        from . import youtube
+        bot.send("⬆️ YouTube'a yükleniyor…")
+        when = publish_time(cfg, slot)
+        if when:
+            meta["_publish_at"] = when.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        vid = youtube.upload(cfg, video, meta)
+        if when:
+            bot.send(f"🎉 Yüklendi, <b>{when.strftime('%H:%M')}</b>'de yayına girecek: "
+                     f"https://youtube.com/shorts/{vid}")
+        else:
+            bot.send(f"🎉 Yüklendi: https://youtube.com/shorts/{vid}")
+    else:
+        send_for_manual_upload(bot, video, meta)
+    history["topics"].append(topic["title"])
+    history["used_stock"] = (history.get("used_stock", []) + meta.get("_stock_ids", []))[-300:]
+    history.setdefault("log", []).append({
+        "date": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+        "title": meta["title"],
+        "uploaded": (not args.no_upload) and mode == "api",
+        "video_id": locals().get("vid"),
+        "uploaded_at": datetime.now(timezone.utc).isoformat(timespec="minutes"),
+        "publish_at": meta.get("_publish_at"),
+        "approved": not args.no_upload})
+    write_json(HISTORY, history)
+    return True
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-upload", action="store_true", help="YouTube'a yükleme yapma (test)")
@@ -256,81 +357,15 @@ def main():
 
     try:
         fixed = fixed_quiz()
-        topic = ({"title": fixed["title"].replace(" #Shorts", ""), "pitch": "", "people": []}
-                 if fixed else choose_topic(bot, cfg, history))
-        if not topic:
-            return
-        bot.send(f"✍️ <b>{esc(topic['title'])}</b> için senaryo yazılıyor ve denetleniyor…")
-        meta = approve_script(bot, cfg, topic)
-        if not meta:
-            return
-        bot.send("🎬 Senaryo onaylandı. Seslendirme, görseller ve montaj birkaç dakika sürer…")
-
-        seed = int(time.time())
-        meta, video, track, credit = produce(cfg, topic, seed, meta=meta)
-        regen = 0
-        while True:
-            dur = media_duration(video)
-            caption = (f"<b>{esc(meta['title'])}</b>\n\n{esc(meta['description'])}\n\n"
-                       f"🎵 {esc(track.stem) if track else 'müzik yok'} · ⏱ {dur:.0f} sn")
-            if meta.get("_voice_used") and meta["_voice_used"] != cfg["video"]["voice"]:
-                caption += (f"\n⚠️ Ana ses o an çalışmadı, yedek ses kullanıldı: "
-                            f"{esc(meta['_voice_used'].split('-')[2])}")
-            buttons = [[{"text": "✅ Yayınla", "callback_data": "publish"}]]
-            if regen < cfg["approval"]["max_regenerations"]:
-                buttons.append([{"text": "🖼 Görselleri yenile", "callback_data": "visuals"},
-                                {"text": "📝 Yeni senaryo", "callback_data": "script"}])
-            buttons.append([{"text": "❌ İptal", "callback_data": "cancel"}])
-            msg = bot.send_video(video, caption, buttons, cfg["video"]["width"],
-                                 cfg["video"]["height"], dur)
-            choice = bot.wait_choice(msg["message_id"], {"publish", "visuals", "script", "cancel"},
-                                     cfg["approval"]["video_wait_minutes"])
-            if choice is None:
-                bot.send("⌛ Onay süresi doldu, video yayınlanmadı.")
-                return
-            if choice == "cancel":
-                bot.send("🗑 İptal edildi, video yayınlanmadı.")
-                return
-            if choice == "publish":
+        count = 1 if fixed else int(cfg.get("schedule", {}).get("videos_per_day", 1))
+        started = time.time()
+        for slot in range(count):
+            if slot and time.time() - started > 150 * 60:
+                log("Zaman yetmez, ikinci video bugün atlandı.")
                 break
-            regen += 1
-            seed += 1
-            if choice == "script":
-                new_meta = approve_script(bot, cfg, topic)
-                if not new_meta:
-                    return
-                meta = new_meta
-            bot.send("🔄 Yeniden hazırlıyorum…")
-            meta, video, track, credit = produce(cfg, topic, seed, meta=meta)
-
-        description = meta["description"]
-        if credit:
-            description += f"\n\n🎵 Müzik: {credit}"
-        if meta.get("_photo_credits"):
-            description += "\n\n📷 Fotoğraflar (Wikimedia Commons):\n" + "\n".join(
-                f"• {c}" for c in meta["_photo_credits"])
-        meta["description"] = description
-
-        mode = cfg["youtube"].get("mode", "manual")
-        if os.environ.get("UPLOAD_MODE") in ("manual", "api"):
-            mode = os.environ["UPLOAD_MODE"]
-        if args.no_upload:
-            bot.send("🧪 Test modu: video YouTube'a <b>yüklenmedi</b>.")
-        elif mode == "api":
-            from . import youtube
-            bot.send("⬆️ YouTube'a yükleniyor…")
-            vid = youtube.upload(cfg, video, meta)
-            bot.send(f"🎉 Yüklendi: https://youtube.com/shorts/{vid}")
-        else:
-            send_for_manual_upload(bot, video, meta)
-        history["topics"].append(topic["title"])
-        history["used_stock"] = (history.get("used_stock", []) + meta.get("_stock_ids", []))[-300:]
-        history.setdefault("log", []).append({
-            "date": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
-            "title": meta["title"],
-            "uploaded": (not args.no_upload) and mode == "api",
-            "approved": not args.no_upload})
-        write_json(HISTORY, history)
+            if slot:
+                bot.send(f"🎬 Bugünün {slot + 1}. videosu için fikirler geliyor…")
+            one_video(bot, cfg, history, args, fixed, slot)
     except Exception as e:  # noqa: BLE001
         traceback.print_exc()
         try:
