@@ -75,7 +75,7 @@ def _groq(prompt: str, models: list, temperature: float, _discovered: bool = Fal
     key = env("GROQ_API_KEY")
     last_err = None
     for model in models:
-        for attempt in range(3):
+        for attempt in range(4):
             try:
                 r = requests.post(GROQ_API, timeout=120,
                                   headers={"Authorization": f"Bearer {key}"},
@@ -85,13 +85,28 @@ def _groq(prompt: str, models: list, temperature: float, _discovered: bool = Fal
                                             {"role": "system",
                                              "content": "Yalnızca geçerli JSON döndür."},
                                             {"role": "user", "content": prompt}]})
-                if r.status_code == 429 or r.status_code >= 500:
+                if r.status_code == 429:
+                    # ücretsiz katman dakika başı token sınırı: Groq'un söylediği kadar bekle
+                    msg = r.text[:300]
+                    last_err = f"{model}: HTTP 429 {msg}"
+                    if "per day" in msg or "(TPD)" in msg or "(RPD)" in msg:
+                        break  # günlük sınır dolmuş, bekleyince düzelmez: sonraki modele geç
+                    try:
+                        wait = float(r.headers.get("retry-after", 0))
+                    except ValueError:
+                        wait = 0
+                    wait = min(max(wait, 15 * (attempt + 1)), 75)
+                    log(f"Groq sınırı ({model}), {wait:.0f} sn bekleniyor…")
+                    time.sleep(wait)
+                    continue
+                if r.status_code >= 500:
                     last_err = f"{model}: HTTP {r.status_code}"
                     time.sleep(10 * (attempt + 1))
                     continue
                 if r.status_code != 200:
                     last_err = f"{model}: HTTP {r.status_code} {r.text[:300]}"
                     break
+                time.sleep(2)  # ardışık çağrılar arasında kısa ara (dakikalık sınır için)
                 return r.json()["choices"][0]["message"]["content"]
             except (requests.RequestException, KeyError, IndexError) as e:
                 last_err = f"{model}: {e}"
@@ -103,7 +118,7 @@ def _groq(prompt: str, models: list, temperature: float, _discovered: bool = Fal
                              headers={"Authorization": f"Bearer {key}"})
             ids = [m["id"] for m in r.json().get("data", []) if m.get("active", True)]
             extra = [m for m in ids if m not in models and not any(
-                x in m for x in ("whisper", "tts", "guard", "playai", "orpheus", "safeguard"))]
+                x in m for x in ("whisper", "tts", "guard", "playai", "orpheus", "safeguard", "allam"))]
         except Exception as e:  # noqa: BLE001
             log("Groq model listesi alınamadı:", e)
             extra = []
