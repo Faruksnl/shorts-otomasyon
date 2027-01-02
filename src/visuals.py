@@ -196,8 +196,53 @@ class Commons:
         self.rng = rng
         self.used = set()
 
+    def _wiki_image(self, query: str):
+        """Kişinin/kulübün Wikipedia sayfasındaki ana (infobox) fotoğrafı: en güvenilir yol.
+        pilicense=free ile sadece özgür lisanslı görseller döner."""
+        r = requests.get("https://en.wikipedia.org/w/api.php", headers=self.UA, timeout=30, params={
+            "action": "query", "format": "json", "generator": "search", "gsrsearch": query,
+            "gsrlimit": 3, "prop": "pageimages", "piprop": "name", "pilicense": "free"})
+        r.raise_for_status()
+        pages = sorted(r.json().get("query", {}).get("pages", {}).values(),
+                       key=lambda p: p.get("index", 99))
+        for p in pages:
+            name = p.get("pageimage")
+            if name and not name.lower().endswith(".svg"):
+                return "File:" + name
+        return None
+
+    def _imageinfo(self, title: str) -> dict:
+        r = requests.get(self.API, headers=self.UA, timeout=30, params={
+            "action": "query", "format": "json", "titles": title, "prop": "imageinfo",
+            "iiprop": "url|size|extmetadata", "iiurlwidth": 1280})
+        r.raise_for_status()
+        page = next(iter(r.json().get("query", {}).get("pages", {}).values()), {})
+        return (page.get("imageinfo") or [{}])[0]
+
+    def _save(self, title: str, ii: dict, dest: Path):
+        import re
+        meta = ii.get("extmetadata", {})
+        lic = re.sub("<[^>]+>", "", meta.get("LicenseShortName", {}).get("value", "")).strip()
+        url = ii.get("thumburl") or ii.get("url")
+        out = dest.with_suffix(".jpg")
+        data = requests.get(url, headers=self.UA, timeout=60)
+        data.raise_for_status()
+        out.write_bytes(data.content)
+        artist = re.sub("<[^>]+>", "", meta.get("Artist", {}).get("value", "")).strip() or "Bilinmiyor"
+        self.used.add(title)
+        CREDITS.append(f"{title.removeprefix('File:')} - {artist[:60]} ({lic or 'serbest lisans'}), Wikimedia Commons")
+        return "image", out
+
     def fetch(self, query: str, dest: Path):
         import re
+        try:
+            title = self._wiki_image(query)
+            if title and title not in self.used:
+                ii = self._imageinfo(title)
+                if ii.get("url"):
+                    return self._save(title, ii, dest)
+        except Exception as e:  # noqa: BLE001
+            log("Wikipedia fotoğrafı alınamadı:", query, e)
         r = requests.get(self.API, headers=self.UA, timeout=30, params={
             "action": "query", "format": "json", "generator": "search",
             "gsrsearch": f"{query} filetype:bitmap", "gsrnamespace": 6, "gsrlimit": 15,
@@ -214,22 +259,14 @@ class Commons:
             low = title.lower()
             if title in self.used or any(b in low for b in ("logo", "crest", "badge", "kit", "map")):
                 continue
-            if not any(f in lic.lower() for f in _FREE):
+            if lic and not any(f in lic.lower() for f in _FREE):
                 continue
             if ii.get("width", 0) < 700 or ii.get("height", 0) < 500:
                 continue
             if words and not any(w in low or w in meta.get("ImageDescription", {}).get("value", "").lower()
                                  for w in words):
                 continue
-            url = ii.get("thumburl") or ii.get("url")
-            out = dest.with_suffix(".jpg")
-            data = requests.get(url, headers=self.UA, timeout=60)
-            data.raise_for_status()
-            out.write_bytes(data.content)
-            artist = re.sub("<[^>]+>", "", meta.get("Artist", {}).get("value", "")).strip() or "Bilinmiyor"
-            self.used.add(title)
-            CREDITS.append(f"{title.removeprefix('File:')} - {artist[:60]} ({lic}), Wikimedia Commons")
-            return "image", out
+            return self._save(title, ii, dest)
         raise RuntimeError(f"Commons'ta uygun lisanslı fotoğraf yok: {query}")
 
 
