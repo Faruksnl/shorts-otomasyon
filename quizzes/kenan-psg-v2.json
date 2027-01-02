@@ -1,0 +1,67 @@
+{
+  "_kaynaklar": [
+    "https://www.tufutbolero.com/tr/haberler/kenan-yildiz-icin-psg-100-milyon-euro-ve-10-milyon-euro-prim-90032c (31.12.2026; Gazzetta: PSG 100 M€ + 10 M€ prim düşünüyor, 27 Aralık'ta 80 M€ teklif hazırdı; Tuttosport: Juventus 120 M€ altını konuşmuyor; sözleşme 2030)",
+    "https://www.hurriyet.com.tr/sporarena/psgden-kenan-yildiza-servet-maasi-ve-imza-parasi-belli-oldu-43434765 (01.01.2027; iddia)"
+  ],
+  "poll": true,
+  "title": "Kenan Yıldız PSG'ye kaç milyon euroya gider? Tahmin et! #Shorts",
+  "description": "İddialara göre PSG, Juventus'un yıldızı Kenan Yıldız'ın peşinde. Sence bonservis kaç milyon euro olur? Tahminini yorumlara yaz! (Transfer haberleri iddia niteliğindedir.) #futbol #kenanyıldız #psg #juventus #transfer #shorts",
+  "tags": [
+    "futbol",
+    "kenan yıldız",
+    "psg",
+    "juventus",
+    "transfer",
+    "tahmin"
+  ],
+  "music_mood": "gerilimli",
+  "story": [
+    {
+      "text": "İddialara göre PSG, Juventus'un Türk yıldızı Kenan Yıldız için yüz milyon euro artı on milyon euro prim düşünüyor.",
+      "prompt": "A young football winger in a generic black and white striped kit dribbling under stadium lights, seen from behind, no logos, no text, photorealistic, vertical",
+      "search": "football dribbling",
+      "photo": "Kenan Yıldız"
+    },
+    {
+      "text": "Juventus'un ise yüz yirmi milyon euronun altını konuşmak istemediği yazılıyor.",
+      "prompt": "Two executives shaking hands over a negotiation table in a dim office with a football on the table, faces not visible, no logos, photorealistic, vertical",
+      "search": "stadium",
+      "photo": "Juventus Stadium"
+    }
+  ],
+  "question": "Sence Kenan Yıldız'ın bonservisi kaç milyon euro olur?",
+  "question_screen": "Kenan'ın bonservisi kaç milyon euro olur?",
+  "question_visual": {
+    "prompt": "A giant stadium screen glowing with a question mark above a packed night stadium, no logos, no readable text, photorealistic, vertical",
+    "search": "stadium night crowd",
+    "photo": "Kenan Yıldız"
+  },
+  "options": [
+    {
+      "name": "80 milyon €",
+      "intro": "PSG'nin ilk hazırladığı gibi"
+    },
+    {
+      "name": "110 milyon €",
+      "intro": "primlerle birlikte"
+    },
+    {
+      "name": "120 milyon € ve üstü",
+      "intro": "Juventus'un istediği gibi"
+    }
+  ],
+  "answer_index": 0,
+  "fact": "Tahminini yorumlara yaz, bakalım kim bilecek!",
+  "poll_visual": {
+    "prompt": "A young footballer silhouette standing in the center circle of a huge stadium at night with spotlights, no logos, photorealistic, vertical",
+    "search": "football stadium night",
+    "photo": "Parc des Princes"
+  },
+  "pronunciations": {
+    "PSG": "Pe Se Ge",
+    "Juventus": "Yuventus",
+    "80 milyon €": "seksen milyon euro",
+    "110 milyon €": "yüz on milyon euro",
+    "120 milyon € ve üstü": "yüz yirmi milyon euro ve üstü"
+  }
+}

@@ -8,7 +8,9 @@ channel:
   niche: "Futbol quiz ve ilginç futbol bilgileri (rekorlar, efsane maçlar, Dünya Kupası, Türk futbolu, kurallar)"
   # Videoların dili ve izleyici kitlesi
   language: "Türkçe"
-  audience: "Futbolu seven 13-35 yaş arası Türk izleyiciler (genel kitle, çocuklara özel değil)"
+  # YouTube Studio (son 28 gün, 2027-01-02): %61 Türkiye, %6 Azerbaycan, %3 Almanya; %89 erkek;
+  # yaş: 25-34 %23, 35-44 %24, 45-54 %17, 55-64 %16, 65+ %9, 13-17 %11
+  audience: "Çoğunluğu 25-64 yaş arası Türk erkek futbolseverler (Azerbaycan ve Almanya'daki Türkler de var). Türk futbolu, milli takım, büyük üçler, Avrupa devleri, 90'lar-2000'lerin efsane maçları ve oyuncuları, güncel büyük transferler ilgilerini çeker."
   # Anlatım tarzı (LLM'e verilir)
   style: "Enerjik, oyun gibi, maç anlatıcısı heyecanında ama kısa ve net. İzleyiciyle doğrudan konuş."
   # "quiz": hikâye -> soru -> seçenekler -> 3-2-1 -> cevap -> bilgi (sahneleri kod kurar)
@@ -85,10 +87,11 @@ schedule:
   videos_per_day: 2
   # Onaylanan videoların yayın saatleri (İstanbul). Boş liste = onaylanınca hemen yayınla.
   # Saat geçmişse video hemen yayınlanır. Örnek: ["12:30", "20:00"]
-  publish_times: []
+  publish_times: ["11:30", "20:30"]
   timezone: "Europe/Istanbul"
 
 approval:
+  clip_wait_minutes: 10      # senaryo onayından sonra maç klibi göndermen için bekleme (0 = sorma)
   topic_wait_minutes: 180    # konu seçimi için bekleme süresi
   script_approval: true      # video hazırlanmadan önce senaryoyu Telegram'da onayla
   script_wait_minutes: 120   # senaryo onayı için bekleme süresi

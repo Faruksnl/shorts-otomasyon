@@ -6,6 +6,7 @@ fikir -> Telegram onayı -> senaryo -> müzik + seslendirme + görseller -> mont
              python -m src.main --no-upload (her şey yapılır ama YouTube'a yüklenmez)
 """
 import argparse
+from pathlib import Path
 import os
 import html
 import random
@@ -193,6 +194,24 @@ def approve_script(bot: Bot, cfg: dict, topic: dict):
     return None
 
 
+def ask_for_clip(bot: Bot, cfg: dict):
+    """Kullanıcıdan isteğe bağlı maç klibi ister; soru/hikâye/şık sahnelerinin arka planı olur."""
+    minutes = cfg["approval"].get("clip_wait_minutes", 10)
+    if not minutes:
+        return None
+    msg = bot.send("🎥 İstersen arka plan için bir <b>maç klibi</b> gönder (video, en fazla 20 MB). "
+                   "Soru, hikâye ve şıklar bu klibin üstünde gösterilir.\n"
+                   f"{minutes} dakika içinde gelmezse gerçek fotoğraflarla devam ederim.",
+                   buttons=[[{"text": "⏭ Klipsiz devam", "callback_data": "noclip"}]])
+    WORK.mkdir(exist_ok=True)
+    kind, val = bot.wait_choice_or_video(msg["message_id"], {"noclip"}, minutes,
+                                         WORK / f"clip_{int(time.time())}.mp4")
+    if kind == "video":
+        bot.send("✅ Klip alındı, arka planda kullanacağım.")
+        return val
+    return None
+
+
 def produce(cfg: dict, topic: dict, seed: int, meta=None):
     """Videoyu üretir. meta verilirse senaryo yeniden yazılmaz (sadece görseller yenilenir)."""
     rng = random.Random(seed)
@@ -212,6 +231,15 @@ def produce(cfg: dict, topic: dict, seed: int, meta=None):
     hist = read_json(HISTORY, {})
     vis = visuals.fetch_all(cfg, scenes, out / "visuals", seed, hist.get("used_stock", []))
     meta["_photo_credits"] = list(visuals.CREDITS)
+    clip = meta.get("_clip")
+    if clip:
+        # kullanıcının klibi: soru/hikâye/şık/sayaç sahnelerinde arka plan, klip içinde ilerleyerek
+        t = 0.0
+        for k, sc in enumerate(scenes):
+            if sc.get("kind") in ("question", "story", "options", "think", "countdown"):
+                sc["clip_start"] = t
+                vis[k] = ("video", Path(clip))
+                t += media_duration(voices[k]) + 0.25
     meta["_stock_ids"] = list(visuals.NEW_STOCK)
     video = montage.build(cfg, scenes, vis, voices, track, out)
     return meta, video, track, credit
@@ -266,7 +294,8 @@ def one_video(bot: Bot, cfg: dict, history: dict, args, fixed, slot: int) -> boo
     meta = approve_script(bot, cfg, topic)
     if not meta:
         return False
-    bot.send("🎬 Senaryo onaylandı. Seslendirme, görseller ve montaj birkaç dakika sürer…")
+    meta["_clip"] = ask_for_clip(bot, cfg)
+    bot.send("🎬 Seslendirme, görseller ve montaj birkaç dakika sürer…")
 
     seed = int(time.time())
     meta, video, track, credit = produce(cfg, topic, seed, meta=meta)

@@ -96,6 +96,54 @@ class Bot:
         self._remove_buttons(message_id)
         return None
 
+    def wait_choice_or_video(self, message_id: int, valid: set, minutes: int, dest):
+        """Buton ya da kullanıcının gönderdiği video klibini bekler.
+        ('choice', data) / ('video', Path) / (None, None) döner."""
+        deadline = time.time() + minutes * 60
+        while time.time() < deadline:
+            params = {"timeout": 50, "allowed_updates": ["callback_query", "message"]}
+            if self.offset is not None:
+                params["offset"] = self.offset
+            try:
+                ups = self._req("getUpdates", http_timeout=70, **params)
+            except RuntimeError:
+                time.sleep(10)
+                continue
+            for u in ups:
+                self.offset = u["update_id"] + 1
+                cq = u.get("callback_query")
+                if cq:
+                    if str(cq["message"]["chat"]["id"]) != self.chat_id:
+                        continue
+                    if cq["message"]["message_id"] == message_id and cq.get("data") in valid:
+                        self._answer(cq["id"], "Alındı ✅")
+                        self._remove_buttons(message_id)
+                        return "choice", cq["data"]
+                    self._answer(cq["id"], "Bu buton artık geçerli değil.")
+                    continue
+                msg = u.get("message") or {}
+                if str(msg.get("chat", {}).get("id")) != self.chat_id:
+                    continue
+                media = msg.get("video") or msg.get("animation")
+                doc = msg.get("document") or {}
+                if not media and doc.get("mime_type", "").startswith("video/"):
+                    media = doc
+                if not media:
+                    continue
+                if media.get("file_size", 0) > 20 * 1024 * 1024:
+                    self.send("⚠️ Klip 20 MB'dan büyük, Telegram botları bunu indiremiyor. "
+                              "Daha kısa/küçük bir klip gönder.")
+                    continue
+                info = self._req("getFile", file_id=media["file_id"])
+                r = requests.get(f"https://api.telegram.org/file/bot{self.token}/{info['file_path']}",
+                                 timeout=180)
+                r.raise_for_status()
+                dest.write_bytes(r.content)
+                self._remove_buttons(message_id)
+                return "video", dest
+        self._remove_buttons(message_id)
+        return None, None
+
     def _answer(self, cq_id, text):
         try:
             self._req("answerCallbackQuery", callback_query_id=cq_id, text=text)

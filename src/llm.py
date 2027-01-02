@@ -209,7 +209,10 @@ Bugün için 2 FARKLI quiz video fikri öner:
    kadın futbolu, alt ligler, kurallar, taktik, stadyumlar, sıra dışı rekorlar...).
 
 {("BUGÜNE ÖZEL İSTEK (iki fikir de buna uysun, kaynak listesi uymuyorsa kendi bildiğin doğrulanabilir hikâyeleri kullan): " + os.environ["TOPIC_HINT"]) if os.environ.get("TOPIC_HINT", "").strip() else ""}
-İLGİ ÇEKİCİLİK: Fikir ilk bakışta "bunu bilmiyordum!" dedirtmeli. Tercih sırası:
+KİTLE: {ch['audience']}
+İLGİ ÇEKİCİLİK: Fikir ilk bakışta "bunu bilmiyordum!" dedirtmeli. Bu kitle nostalji (90'lar ve
+2000'lerin Türk futbolu, milli takımın büyük anları, Avrupa kupası geceleri), büyük üçler ve
+süperstarlarla ilgili tartışma yaratan tahmin sorularını sever. Tercih sırası:
 (a) bugün/dün konuşulan büyük transfer, rekor, skandal olmayan ama şok edici an, büyük kulüp
 veya süperstar içeren haber; (b) inanılmaz rekorlar, imkânsız görünen goller, tarihi geri
 dönüşler, sıra dışı kurallar. Sıkıcı/bilinmeyen alt lig oyuncuları, doğum günü, sıradan maç
@@ -375,7 +378,8 @@ Her görsel için "prompt": yapay zekâ görsel üreticisi için 1-2 cümlelik �
 dikey kompozisyon, sahneyi somut gösteren tarif; yazı/harf içermesin.
 Görsel kuralları: {rules}
 Ayrıca her görsel için "search": stok sitelerde aranacak 1-3 kelimelik İngilizce terim.
-Gerçek fotoğraf kullanılabilecek sahnelerde "photo": Wikimedia Commons'ta aranacak gerçek
+Görseller amatör görünmesin: MÜMKÜN OLAN HER SAHNEDE "photo" doldur (hikâyedeki gerçek kişi,
+stadyum, kulüp; cevap dışındaki isimler serbest). "photo": Wikipedia/Commons'ta aranacak gerçek
 kişi/stadyum/kulüp adı (ör. "Sergio Agüero", "Santiago Bernabéu Stadium"). Cevabı ele veren
 sahnelerde (hikâye ve soru) cevabın fotoğrafını KULLANMA; cevap ve bilgi sahnelerinde kullan.
 

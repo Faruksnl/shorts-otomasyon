@@ -187,7 +187,8 @@ def _scene(i, sc, kind, visual, voice, dur, w, h, fps, subtitles, outdir: Path) 
     frames = int(dur * fps) + 1
     inputs, filters = [], []
     if kind == "video":
-        inputs += ["-stream_loop", "-1", "-i", visual]
+        start = float(sc.get("clip_start") or 0)
+        inputs += ["-stream_loop", "-1"] + (["-ss", f"{start:.2f}"] if start else []) + ["-i", visual]
         filters.append(f"[0:v]scale={w}:{h}:force_original_aspect_ratio=increase,"
                        f"crop={w}:{h},fps={fps},setsar=1,trim=duration={dur:.3f},"
                        f"setpts=PTS-STARTPTS[bg]")
